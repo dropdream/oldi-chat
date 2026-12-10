@@ -120,13 +120,13 @@ export default function ProfilePage() {
   return (
     <div className="flex-1 overflow-y-auto p-4 md:p-8">
       <div className="mx-auto flex max-w-xl flex-col gap-5">
-        <div className="flex items-center gap-4">
+        <div className="grid grid-cols-[88px_1fr] items-center gap-4 sm:flex">
           <Avatar url={me.avatar_url} name={me.display_name} seed={me.username} size={80} status={me.status} />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-2xl font-semibold text-aero-blue-dark">{me.display_name}</h1>
-            <p className="text-sm text-slate-500">@{me.username}</p>
+            <h1 className="line-clamp-2 text-[22px] leading-7 font-bold break-words text-aero-blue-dark sm:truncate sm:text-2xl">{me.display_name}</h1>
+            <p className="truncate text-sm text-slate-500">@{me.username}</p>
           </div>
-          <button onClick={logout} className="aero-btn aero-btn-ghost">
+          <button onClick={logout} className="aero-btn aero-btn-ghost hidden sm:inline-flex">
             <LogOut className="size-4" /> Cerrar sesión
           </button>
         </div>
@@ -184,6 +184,13 @@ export default function ProfilePage() {
             <button className="aero-btn self-start">Actualizar cuenta</button>
           </form>
         </Card>
+
+        <button
+          onClick={logout}
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-300 bg-white/70 text-sm font-semibold text-red-700 sm:hidden"
+        >
+          <LogOut className="size-4" /> Cerrar sesión
+        </button>
       </div>
     </div>
   )

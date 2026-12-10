@@ -9,7 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 type Poll = { id: string; question: string; multiple: boolean; closed: boolean; options: { id: string; label: string; position: number }[] }
 type Raffle = { id: string; title: string; prize: string; created_by: string | null; winner_id: string | null; drawn_at: string | null }
 
-function PollCard({ postId }: { postId: string }) {
+function PollCard({ postId, body }: { postId: string; body: string }) {
   const { me } = useShell()
   const supabase = useMemo(() => createClient(), [])
   const [poll, setPoll] = useState<Poll | null>(null)
@@ -58,7 +58,7 @@ function PollCard({ postId }: { postId: string }) {
 
   return (
     <div className="mt-2 rounded-xl border border-sky-100 bg-sky-50/50 p-3">
-      <p className="mb-2 text-sm font-semibold text-slate-800">📊 {poll.question}</p>
+      {poll.question.trim() !== body.trim() && <p className="mb-2 text-sm font-semibold text-slate-800">📊 {poll.question}</p>}
       <div className="flex flex-col gap-1.5">
         {poll.options.map((o) => {
           const n = votes.filter((v) => v.option_id === o.id).length
@@ -160,10 +160,10 @@ function RaffleCard({ postId }: { postId: string }) {
   )
 }
 
-export function PostExtras({ postId }: { postId: string }) {
+export function PostExtras({ postId, body }: { postId: string; body: string }) {
   return (
     <>
-      <PollCard postId={postId} />
+      <PollCard postId={postId} body={body} />
       <RaffleCard postId={postId} />
     </>
   )

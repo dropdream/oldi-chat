@@ -279,12 +279,12 @@ export function Conversation({ conversationId }: { conversationId: string }) {
             </div>
           </div>
           {conv?.place_id && (
-            <Link href="/app/places" title="Ver lugar" className="rounded-lg p-1.5 hover:bg-white/15">
+            <Link href="/app/places" title="Ver lugar" aria-label="Ver lugar" className="rounded-lg p-1.5 hover:bg-white/15">
               <MapPin className="size-4" />
             </Link>
           )}
           {conv?.type === 'group' && (
-            <button onClick={() => setAdding(true)} title="Añadir miembros" className="rounded-lg p-1.5 hover:bg-white/15">
+            <button onClick={() => setAdding(true)} title="Añadir miembros" aria-label="Añadir miembros" className="rounded-lg p-1.5 hover:bg-white/15">
               <UserPlus className="size-4" />
             </button>
           )}
@@ -351,6 +351,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
               type="button"
               className="aero-tool"
               title="Emojis"
+              aria-label="Emojis"
               data-active={panel === 'emojis' ? '' : undefined}
               onClick={() => setPanel(panel === 'emojis' ? null : 'emojis')}
             >
@@ -361,13 +362,14 @@ export function Conversation({ conversationId }: { conversationId: string }) {
               type="button"
               className="aero-tool"
               title="Stickers"
+              aria-label="Stickers"
               data-active={panel === 'stickers' ? '' : undefined}
               onClick={() => setPanel(panel === 'stickers' ? null : 'stickers')}
             >
               <Sticker className="size-[18px]" />
               <span className="hidden sm:inline">Stickers</span>
             </button>
-            <button type="button" className="aero-tool" title="Enviar un zumbido" onClick={nudge}>
+            <button type="button" className="aero-tool" title="Enviar un zumbido" aria-label="Enviar un zumbido" onClick={nudge}>
               <BellRing className="size-[18px]" />
               <span className="hidden sm:inline">Zumbido</span>
             </button>

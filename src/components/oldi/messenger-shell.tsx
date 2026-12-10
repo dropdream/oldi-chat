@@ -125,7 +125,7 @@ function RailButton({
       title={label}
       aria-label={label}
       className={cn(
-        'flex size-10 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white hover:text-aero-blue',
+        'flex size-10 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white hover:text-aero-blue focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:ring-offset-2 focus-visible:outline-none',
         active && 'bg-aero-blue text-white shadow-md hover:bg-aero-blue hover:text-white',
       )}
     >
@@ -194,9 +194,9 @@ function MeHeader() {
         ) : (
           <button
             onClick={() => setEditing(true)}
-            className="block w-full truncate rounded px-0.5 text-left text-xs text-slate-500 italic hover:bg-white/70"
+            className="block w-full truncate rounded px-0.5 text-left text-[13px] text-[#475569] italic hover:bg-white/70 focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:ring-offset-2 focus-visible:outline-none"
           >
-            {me.personal_message || '<Escribe un mensaje personal>'}
+            {me.personal_message || '¿Qué estás pensando?'}
           </button>
         )}
       </div>
@@ -252,10 +252,10 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <button className="aero-btn-ghost aero-btn !p-2" title="Añadir contacto" aria-label="Añadir contacto" onClick={() => setAdding(true)}>
+        <button className="aero-btn-ghost aero-btn !p-2 focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:ring-offset-2 focus-visible:outline-none" title="Añadir contacto" aria-label="Añadir contacto" onClick={() => setAdding(true)}>
           <UserPlus className="size-4" />
         </button>
-        <button className="aero-btn-ghost aero-btn !p-2" title="Nuevo grupo" aria-label="Nuevo grupo" onClick={() => setCreatingGroup(true)}>
+        <button className="aero-btn-ghost aero-btn !p-2 focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:ring-offset-2 focus-visible:outline-none" title="Nuevo grupo" aria-label="Nuevo grupo" onClick={() => setCreatingGroup(true)}>
           <Plus className="size-4" />
         </button>
       </div>
@@ -264,7 +264,7 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={cn('rounded-full px-3 py-1 text-xs', tab === t ? 'bg-aero-blue text-white' : 'bg-white/70 text-slate-600')}
+            className={cn('rounded-full px-3 py-1 text-xs focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:ring-offset-2 focus-visible:outline-none', tab === t ? 'bg-aero-blue text-white' : 'bg-white/70 text-slate-600')}
           >
             {t === 'chats' ? 'Contactos' : 'Grupos'}
           </button>
@@ -303,7 +303,7 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
               key={g.id}
               href={`/app?c=${g.id}`}
               className={cn(
-                'flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-white/80',
+                'flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:ring-offset-2 focus-visible:outline-none',
                 openConv === g.id && 'bg-white shadow-sm',
               )}
             >
@@ -335,9 +335,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     <div className="mb-2">
       <button
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-1 px-2 py-1 text-xs font-semibold tracking-wide text-aero-blue-dark uppercase"
+        aria-expanded={open}
+        className="flex min-h-11 w-full items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold tracking-wide text-aero-blue-dark uppercase focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:ring-offset-2 focus-visible:outline-none"
       >
-        <span className={cn('transition-transform', open ? 'rotate-90' : '')}>▸</span> {title}
+        <span aria-hidden className={cn('flex size-11 -ml-3 shrink-0 items-center justify-center transition-transform duration-150', open ? 'rotate-90' : '')}>▸</span> {title}
       </button>
       {open && <div className="flex flex-col">{children}</div>}
     </div>
@@ -348,7 +349,7 @@ function PersonRow({ p, active, unread, onClick }: { p: Profile; active: boolean
   return (
     <button
       onClick={onClick}
-      className={cn('flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-white/80', active && 'bg-white shadow-sm')}
+      className={cn('flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:ring-offset-2 focus-visible:outline-none', active && 'bg-white shadow-sm')}
     >
       <Avatar url={p.avatar_url} name={p.display_name} seed={p.username} size={30} status={p.status} />
       <div className={cn('min-w-0 flex-1', p.status === 'offline' && 'opacity-60')}>

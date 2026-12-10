@@ -303,3 +303,16 @@ body {
     font-family: var(--font-heading);
   }
 }
+/* Accesibilidad: evita el zoom automático de iOS al enfocar campos (≥16px en móvil). */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+.aero-tool:focus-visible,
+.aero-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0b5fff;
+}

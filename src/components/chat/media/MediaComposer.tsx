@@ -95,6 +95,7 @@ export function MediaComposer({
 
   const send = async () => {
     if (!prepared) return
+    setError(null)
     setPhase('uploading')
     try {
       const att = await uploadPrepared(supabase, conversationId, prepared)
@@ -154,7 +155,7 @@ export function MediaComposer({
             value={caption}
             maxLength={500}
             onChange={(e) => setCaption(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && phase === 'ready' && send()}
+            onKeyDown={(e) => e.key === 'Enter' && (phase === 'ready' || (phase === 'error' && prepared)) && send()}
             disabled={phase === 'uploading'}
           />
           {phase === 'uploading' && (
@@ -166,8 +167,8 @@ export function MediaComposer({
             <button className="aero-btn aero-btn-ghost" onClick={() => { abort.current?.abort(); onClose() }}>
               Cancelar
             </button>
-            <button className="aero-btn" disabled={phase !== 'ready'} onClick={send}>
-              {phase === 'uploading' ? 'Enviando…' : 'Enviar'}
+            <button className="aero-btn" disabled={phase === 'preparing' || phase === 'uploading' || (phase === 'error' && !prepared)} onClick={send}>
+              {phase === 'uploading' ? 'Enviando…' : phase === 'error' && prepared ? 'Reintentar' : 'Enviar'}
             </button>
           </div>
         </div>

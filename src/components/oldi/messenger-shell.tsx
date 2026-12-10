@@ -252,10 +252,10 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <button className="aero-btn-ghost aero-btn !p-2" title="Añadir contacto" onClick={() => setAdding(true)}>
+        <button className="aero-btn-ghost aero-btn !p-2" title="Añadir contacto" aria-label="Añadir contacto" onClick={() => setAdding(true)}>
           <UserPlus className="size-4" />
         </button>
-        <button className="aero-btn-ghost aero-btn !p-2" title="Nuevo grupo" onClick={() => setCreatingGroup(true)}>
+        <button className="aero-btn-ghost aero-btn !p-2" title="Nuevo grupo" aria-label="Nuevo grupo" onClick={() => setCreatingGroup(true)}>
           <Plus className="size-4" />
         </button>
       </div>

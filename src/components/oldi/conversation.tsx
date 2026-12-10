@@ -7,6 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { useChatScroll } from '@/hooks/use-chat-scroll'
+import { AttachButton, MediaComposer, type SendMedia } from '@/components/chat/media/MediaComposer'
+import { MediaMessage } from '@/components/chat/media/MediaMessage'
+import type { Attachment } from '@/lib/media/types'
 import { Avatar } from './avatar'
 import { EmojiPopover } from './emoji-popover'
 import { RichText, isBigEmoji } from './rich-text'
@@ -30,6 +33,8 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   const [shaking, setShaking] = useState(false)
   const [typing, setTyping] = useState<Record<string, number>>({})
   const [adding, setAdding] = useState(false)
+  const [pendingFiles, setPendingFiles] = useState<File[]>([])
+  const [dragging, setDragging] = useState(false)
   const channelRef = useRef<RealtimeChannel | null>(null)
   const lastTypingSent = useRef(0)
   const lastNudge = useRef(0)
@@ -107,10 +112,10 @@ export function Conversation({ conversationId }: { conversationId: string }) {
     .filter(([, ts]) => now - ts < 3500)
     .map(([id]) => membersById.get(id)?.display_name ?? 'Alguien')
 
-  const insert = async (body: string, kind: Message['kind']) => {
+  const insert = async (body: string, kind: Message['kind'], attachment?: Attachment) => {
     const { data, error } = await supabase
       .from('messages')
-      .insert({ conversation_id: conversationId, sender_id: me.id, body, kind })
+      .insert({ conversation_id: conversationId, sender_id: me.id, body, kind, ...(attachment ? { attachment } : {}) })
       .select()
       .single()
     if (!error && data) setMessages((cur) => (cur.some((x) => x.id === data.id) ? cur : [...cur, data as Message]))
@@ -124,6 +129,11 @@ export function Conversation({ conversationId }: { conversationId: string }) {
     setText('')
     const error = await insert(body, 'text')
     if (error) setText(body)
+  }
+
+  const sendMedia: SendMedia = async (kind, caption, attachment) => {
+    const error = await insert(caption, kind, attachment)
+    if (error) throw new Error(error.message)
   }
 
   const nudge = async () => {
@@ -156,7 +166,31 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   const title = conv?.type === 'group' ? conv.name || 'Grupo' : (other?.display_name ?? 'Conversación')
 
   return (
-    <div className={cn('flex h-full min-h-0 flex-1 flex-col p-0 md:p-4', shaking && 'aero-shake')}>
+    <div
+      className={cn('relative flex h-full min-h-0 flex-1 flex-col p-0 md:p-4', shaking && 'aero-shake')}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) {
+          e.preventDefault()
+          setDragging(true)
+        }
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setDragging(false)
+      }}
+      onDrop={(e) => {
+        setDragging(false)
+        const files = Array.from(e.dataTransfer.files)
+        if (files.length) {
+          e.preventDefault()
+          setPendingFiles((cur) => [...cur, ...files])
+        }
+      }}
+    >
+      {dragging && (
+        <div className="pointer-events-none absolute inset-2 z-40 flex items-center justify-center rounded-2xl border-2 border-dashed border-aero-blue bg-sky-100/70 text-lg font-semibold text-aero-blue backdrop-blur-sm">
+          Suelta aquí para enviar
+        </div>
+      )}
       <div className="aero-glass flex min-h-0 flex-1 flex-col overflow-hidden !rounded-none md:!rounded-2xl">
         {/* Barra de título */}
         <header className="aero-titlebar flex items-center gap-3 px-3 py-2.5">
@@ -220,6 +254,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
             <span className="hidden sm:inline">Zumbido</span>
           </button>
           <EmojiPopover onEmoji={insertEmoji} onSticker={(cp) => insert(cp, 'sticker')} />
+          <AttachButton onFiles={(files) => setPendingFiles((cur) => [...cur, ...files])} />
           <textarea
             ref={inputRef}
             rows={1}
@@ -227,6 +262,13 @@ export function Conversation({ conversationId }: { conversationId: string }) {
             placeholder="Escribe un mensaje…"
             value={text}
             onChange={(e) => onType(e.target.value)}
+            onPaste={(e) => {
+              const files = Array.from(e.clipboardData.files)
+              if (files.length) {
+                e.preventDefault()
+                setPendingFiles((cur) => [...cur, ...files])
+              }
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault()
@@ -239,6 +281,15 @@ export function Conversation({ conversationId }: { conversationId: string }) {
           </button>
         </form>
       </div>
+      {pendingFiles[0] && (
+        <MediaComposer
+          key={`${pendingFiles[0].name}-${pendingFiles[0].size}-${pendingFiles[0].lastModified}`}
+          file={pendingFiles[0]}
+          conversationId={conversationId}
+          onSend={sendMedia}
+          onClose={() => setPendingFiles((cur) => cur.slice(1))}
+        />
+      )}
       {adding && conv && (
         <AddMembersDialog
           conversationId={conversationId}
@@ -292,7 +343,21 @@ function MessageRow({
             {time}
           </span>
         )}
-        {m.kind === 'sticker' ? (
+        {(m.kind === 'image' || m.kind === 'video' || m.kind === 'file') && m.attachment ? (
+          <>
+            <MediaMessage kind={m.kind} attachment={m.attachment} mine={mine} />
+            {m.body && (
+              <div
+                className={cn(
+                  'mt-1 rounded-2xl px-3.5 py-2 text-sm break-words whitespace-pre-wrap shadow-sm',
+                  mine ? 'rounded-br-md bg-aero-blue text-white' : 'rounded-bl-md border border-white bg-white text-aero-text',
+                )}
+              >
+                <RichText body={m.body} />
+              </div>
+            )}
+          </>
+        ) : m.kind === 'sticker' ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={fluentUrl(m.body, true)} alt="Sticker" loading="lazy" className="size-28 drop-shadow-md" />
         ) : big ? (

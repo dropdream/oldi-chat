@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import styles from '@/components/auth/auth.module.css'
 
 import { createClient } from '@/lib/supabase/client'
 
@@ -44,34 +45,34 @@ export function SignUpForm() {
   }
 
   return (
-    <form onSubmit={handleSignUp} className="flex w-full flex-col gap-3 text-sm">
-      <label className="grid gap-1">
-        <span className="text-aero-muted">Nombre de usuario</span>
-        <input className="aero-input" placeholder="ej. nubecita_92" required
+    <form onSubmit={handleSignUp} className={styles.form}>
+      <label className={styles.field}>
+        <span className={styles.label}>Nombre de usuario</span>
+        <input className={styles.input} placeholder="ej. nubecita_92" required
           value={username} onChange={(e) => setUsername(e.target.value.trim())} />
       </label>
-      <label className="grid gap-1">
-        <span className="text-aero-muted">Nombre visible</span>
-        <input className="aero-input" placeholder="~*Nubecita*~"
+      <label className={styles.field}>
+        <span className={styles.label}>Nombre visible</span>
+        <input className={styles.input} placeholder="~*Nubecita*~"
           value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
       </label>
-      <label className="grid gap-1">
-        <span className="text-aero-muted">Correo electrónico</span>
-        <input className="aero-input" type="email" placeholder="tu@correo.com" required
+      <label className={styles.field}>
+        <span className={styles.label}>Correo electrónico</span>
+        <input className={styles.input} type="email" placeholder="tu@correo.com" required
           value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
-      <label className="grid gap-1">
-        <span className="text-aero-muted">Contraseña</span>
-        <input className="aero-input" type="password" minLength={6} required
+      <label className={styles.field}>
+        <span className={styles.label}>Contraseña</span>
+        <input className={styles.input} type="password" minLength={6} required
           value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <button type="submit" className="aero-btn aero-btn-green mt-1 w-full" disabled={isLoading}>
+      {error && <p className={styles.error}>{error}</p>}
+      <button type="submit" className={`${styles.btn} ${styles.btnSky}`} disabled={isLoading}>
         {isLoading ? 'Creando cuenta…' : 'Crear cuenta'}
       </button>
-      <p className="text-center text-aero-muted">
+      <p className={styles.muted}>
         ¿Ya tienes cuenta?{' '}
-        <Link href="/login" className="font-semibold text-aero-blue underline-offset-4 hover:underline">Inicia sesión</Link>
+        <Link href="/login" className={styles.link}>Inicia sesión</Link>
       </p>
     </form>
   )

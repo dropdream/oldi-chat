@@ -1,10 +1,10 @@
 import { ForgotPasswordForm } from '@/components/forgot-password-form'
-import { AuthWindow } from '@/components/oldi/auth-window'
+import AuthShell from '@/components/auth/AuthShell'
 
 export default function Page() {
   return (
-    <AuthWindow title="Recuperar contraseña">
+    <AuthShell title="Recuperar contraseña">
       <ForgotPasswordForm />
-    </AuthWindow>
+    </AuthShell>
   )
 }

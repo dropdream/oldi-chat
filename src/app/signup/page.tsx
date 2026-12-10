@@ -1,10 +1,10 @@
 import { SignUpForm } from '@/components/sign-up-form'
-import { AuthWindow } from '@/components/oldi/auth-window'
+import AuthShell from '@/components/auth/AuthShell'
 
 export default function Page() {
   return (
-    <AuthWindow title="Crear cuenta">
+    <AuthShell title="Crear cuenta">
       <SignUpForm />
-    </AuthWindow>
+    </AuthShell>
   )
 }

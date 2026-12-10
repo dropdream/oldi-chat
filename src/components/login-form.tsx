@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import styles from '@/components/auth/auth.module.css'
 
 import { safeNextPath } from '@/lib/safe-next-path'
 import { createClient } from '@/lib/supabase/client'
@@ -37,37 +38,37 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleLogin} className="flex w-full flex-col gap-3 text-sm">
-      <label className="grid gap-1">
-        <span className="text-aero-muted">Correo electrónico</span>
-        <input className="aero-input" type="email" placeholder="tu@correo.com" required
+    <form onSubmit={handleLogin} className={styles.form}>
+      <label className={styles.field}>
+        <span className={styles.label}>Correo electrónico</span>
+        <input className={styles.input} type="email" placeholder="tu@correo.com" required
           value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
-      <label className="grid gap-1">
-        <span className="text-aero-muted">Contraseña</span>
-        <input className="aero-input" type="password" required
+      <label className={styles.field}>
+        <span className={styles.label}>Contraseña</span>
+        <input className={styles.input} type="password" required
           value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
-      <label className="flex items-center gap-2">
-        <span className="text-aero-muted">Iniciar sesión como:</span>
+      <label className={styles.statusRow}>
+        <span>Iniciar sesión como:</span>
         <span className={`status-dot status-${status}`} />
-        <select className="aero-input !w-auto !py-1" value={status} onChange={(e) => setStatus(e.target.value as Status)}>
+        <select value={status} onChange={(e) => setStatus(e.target.value as Status)}>
           {STATUSES.map((s) => (
             <option key={s} value={s}>{STATUS_LABEL[s]}</option>
           ))}
         </select>
       </label>
-      <div className="flex items-center justify-between text-aero-muted">
+      <div className={styles.row}>
         <RememberMe />
-        <Link href="/auth/forgot-password" className="text-aero-blue underline-offset-4 hover:underline">¿Olvidaste tu contraseña?</Link>
+        <Link href="/auth/forgot-password" className={styles.link}>¿Olvidaste tu contraseña?</Link>
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <button type="submit" className="aero-btn mt-1 w-full" disabled={isLoading}>
+      {error && <p className={styles.error}>{error}</p>}
+      <button type="submit" className={styles.btn} disabled={isLoading}>
         {isLoading ? 'Iniciando sesión…' : 'Iniciar sesión'}
       </button>
-      <p className="text-center text-aero-muted">
+      <p className={styles.muted}>
         ¿No tienes cuenta?{' '}
-        <Link href="/signup" className="font-semibold text-aero-blue underline-offset-4 hover:underline">Regístrate</Link>
+        <Link href="/signup" className={styles.link}>Regístrate</Link>
       </p>
     </form>
   )

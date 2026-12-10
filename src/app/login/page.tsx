@@ -1,10 +1,10 @@
 import { LoginForm } from '@/components/login-form'
-import { AuthWindow } from '@/components/oldi/auth-window'
+import AuthShell from '@/components/auth/AuthShell'
 
 export default function Page() {
   return (
-    <AuthWindow title="Iniciar sesión">
+    <AuthShell title="Iniciar sesión">
       <LoginForm />
-    </AuthWindow>
+    </AuthShell>
   )
 }

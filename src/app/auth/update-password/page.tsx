@@ -1,10 +1,10 @@
 import { UpdatePasswordForm } from '@/components/update-password-form'
-import { AuthWindow } from '@/components/oldi/auth-window'
+import AuthShell from '@/components/auth/AuthShell'
 
 export default function Page() {
   return (
-    <AuthWindow title="Nueva contraseña">
+    <AuthShell title="Nueva contraseña">
       <UpdatePasswordForm />
-    </AuthWindow>
+    </AuthShell>
   )
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import styles from '@/components/auth/auth.module.css'
 
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
@@ -31,13 +32,13 @@ export function UpdatePasswordForm({ className }: React.ComponentPropsWithoutRef
   }
 
   return (
-    <form onSubmit={handleForgotPassword} className={cn('flex w-full flex-col gap-3 text-sm', className)}>
-      <p className="text-center text-aero-muted">Escribe tu nueva contraseña.</p>
-      <label className="grid gap-1">
-        <span className="text-aero-muted">Nueva contraseña</span>
+    <form onSubmit={handleForgotPassword} className={cn(styles.form, className)}>
+      <p className={styles.muted}>Escribe tu nueva contraseña.</p>
+      <label className={styles.field}>
+        <span className={styles.label}>Nueva contraseña</span>
         <input
           id="password"
-          className="aero-input"
+          className={styles.input}
           type="password"
           placeholder="Nueva contraseña"
           required
@@ -45,8 +46,8 @@ export function UpdatePasswordForm({ className }: React.ComponentPropsWithoutRef
           onChange={(e) => setPassword(e.target.value)}
         />
       </label>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <button type="submit" className="aero-btn aero-btn-green w-full" disabled={isLoading}>
+      {error && <p className={styles.error}>{error}</p>}
+      <button type="submit" className={styles.btn} disabled={isLoading}>
         {isLoading ? 'Guardando…' : 'Guardar contraseña'}
       </button>
     </form>

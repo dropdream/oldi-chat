@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import styles from "./auth.module.css";
 
 const KEY = "oldi.remember";
 
@@ -12,20 +13,18 @@ export default function RememberMe() {
     } catch {}
   }, []);
   return (
-    <div className="flex text-sm">
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          checked={on}
-          onChange={(e) => {
-            setOn(e.target.checked);
-            try {
-              localStorage.setItem(KEY, e.target.checked ? "1" : "0");
-            } catch {}
-          }}
-        />
-        Recordarme
-      </label>
-    </div>
+    <label className={styles.check}>
+      <input
+        type="checkbox"
+        checked={on}
+        onChange={(e) => {
+          setOn(e.target.checked);
+          try {
+            localStorage.setItem(KEY, e.target.checked ? "1" : "0");
+          } catch {}
+        }}
+      />
+      Recordarme
+    </label>
   );
 }

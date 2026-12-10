@@ -92,3 +92,8 @@
 }
 .ix-menu button { display: flex; width: 100%; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #0A3D91; text-align: left; }
 .ix-menu button:hover { background: #EAF3FF; }
+
+/* Móvil: objetivos táctiles de 44 px */
+@media (max-width: 767px) {
+  .ix-btn, .ix-opt { min-height: 44px; }
+}

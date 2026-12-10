@@ -132,7 +132,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   }, [messages, scrollToBottom])
 
   // Limpia indicadores de escritura viejos.
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(0)
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(t)

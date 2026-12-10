@@ -18,6 +18,7 @@ import type { Attachment } from '@/lib/media/types'
 import { Avatar } from './avatar'
 import { BuddyLogo } from './buddy-logo'
 import { RichText, isBigEmoji } from './rich-text'
+import { NUDGE_COOLDOWN_MS, playNudgeSound, prefersReducedMotion, vibrateNudge } from './nudge'
 import { fluentUrl } from '@/lib/emoji'
 import { Dialog, MemberPicker } from './messenger-shell'
 import { useShell } from './shell-context'
@@ -74,6 +75,8 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   const channelRef = useRef<RealtimeChannel | null>(null)
   const lastTypingSent = useRef(0)
   const lastNudge = useRef(0)
+  const lastShake = useRef(0)
+  const [flashing, setFlashing] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const [recording, setRecording] = useState(false)
   const [panel, setPanel] = useState<'emojis' | 'stickers' | null>(null)
@@ -83,10 +86,23 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   const membersById = useMemo(() => new Map((conv?.members ?? []).map((m) => [m.id, m])), [conv])
   const other = conv?.type === 'direct' ? conv.members.find((m) => m.id !== me.id) : undefined
 
+  // Zumbido recibido/enviado: sacudida (o destello de borde con prefers-reduced-motion), sonido propio y vibración.
+  // Como máximo uno cada 10 s (el mensaje del chat sí se conserva siempre).
   const shake = useCallback(() => {
+    const now = Date.now()
+    if (now - lastShake.current < NUDGE_COOLDOWN_MS) return
+    lastShake.current = now
+    playNudgeSound()
+    vibrateNudge()
+    if (prefersReducedMotion()) {
+      setFlashing(false)
+      requestAnimationFrame(() => setFlashing(true))
+      setTimeout(() => setFlashing(false), 900)
+      return
+    }
     setShaking(false)
     requestAnimationFrame(() => setShaking(true))
-    setTimeout(() => setShaking(false), 1100)
+    setTimeout(() => setShaking(false), 600)
   }, [])
 
   useEffect(() => {
@@ -176,7 +192,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   }
 
   const nudge = async () => {
-    if (Date.now() - lastNudge.current < 4000) return
+    if (Date.now() - lastNudge.current < NUDGE_COOLDOWN_MS) return
     lastNudge.current = Date.now()
     shake()
     await insert(`${me.display_name} ha enviado un zumbido.`, 'nudge')
@@ -232,7 +248,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
 
   return (
     <div
-      className={cn('relative flex h-full min-h-0 flex-1 flex-col p-0 md:p-4', shaking && 'aero-shake')}
+      className={cn('relative flex h-full min-h-0 flex-1 flex-col p-0 md:p-4', shaking && 'aero-shake', flashing && 'aero-flash')}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {
           e.preventDefault()

@@ -107,6 +107,9 @@ export function EmojiPanel({
             placeholder="Buscar emoji…"
             className="mx-2 mt-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-aero-blue"
           />
+          <div className="relative flex min-h-0 flex-1 flex-col">
+          {/* Sombra superior del área con scroll */}
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 h-2 bg-gradient-to-b from-[rgba(10,61,145,0.14)] to-transparent" />
           <EmojiPicker.Viewport className="relative min-h-0 flex-1 outline-none">
             <EmojiPicker.Loading className="absolute inset-0 flex items-center justify-center text-sm text-slate-400">
               Cargando…
@@ -115,7 +118,7 @@ export function EmojiPanel({
               Sin resultados
             </EmojiPicker.Empty>
             <EmojiPicker.List
-              className="pb-1.5 select-none"
+              className="pb-2 select-none"
               components={{
                 CategoryHeader: ({ category, ...props }) => (
                   <div
@@ -141,6 +144,7 @@ export function EmojiPanel({
               }}
             />
           </EmojiPicker.Viewport>
+          </div>
         </EmojiPicker.Root>
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-4 gap-1 overflow-y-auto p-2">

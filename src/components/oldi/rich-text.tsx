@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import { fluentUrl, segmentMessage } from '@/lib/emoji'
 
-export function FluentEmoji({ emoji, size = '1.25em' }: { emoji: string; size?: string | number }) {
+export function FluentEmoji({ emoji, size = '1.25em', pop = false }: { emoji: string; size?: string | number; pop?: boolean }) {
   const [failed, setFailed] = useState(false)
   if (failed) return <span style={{ fontSize: size }}>{emoji}</span>
   return (
@@ -15,7 +15,7 @@ export function FluentEmoji({ emoji, size = '1.25em' }: { emoji: string; size?: 
       loading="lazy"
       draggable={false}
       onError={() => setFailed(true)}
-      className="inline-block align-[-0.25em]"
+      className={pop ? 'inline-block align-[-0.25em] emoji-pop' : 'inline-block align-[-0.25em]'}
       style={{ width: size, height: size }}
     />
   )
@@ -31,7 +31,7 @@ export function RichText({ body }: { body: string }) {
   return (
     <>
       {segments.map((s, i) => {
-        if (s.type === 'emoji') return <FluentEmoji key={i} emoji={s.value} size={big ? '2.75em' : '1.25em'} />
+        if (s.type === 'emoji') return <FluentEmoji key={i} emoji={s.value} size={big ? '2.75em' : '1.25em'} pop={big} />
         if (s.type === 'url')
           return (
             <a key={i} href={s.value} target="_blank" rel="noreferrer" className="underline underline-offset-2">

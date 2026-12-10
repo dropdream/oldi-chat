@@ -40,7 +40,9 @@ export function MessengerShell({ children }: { children: React.ReactNode }) {
     <div className="aero-sky flex h-dvh w-full overflow-hidden text-aero-text">
       {/* Barra lateral delgada (desktop) */}
       <nav className="hidden w-14 shrink-0 flex-col items-center gap-2 border-r border-white/60 bg-white/50 py-3 backdrop-blur-xl md:flex">
-        <BuddyLogo size={30} className="mb-2" />
+        <span className="mb-2 flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#0B5FFF] to-[#38BDF8] shadow-md">
+          <BuddyLogo size={28} />
+        </span>
         <RailButton label="Chats" active={isHome && tab === 'chats'} href="/app" onClick={() => setTab('chats')}>
           <MessageCircle className="size-5" />
         </RailButton>

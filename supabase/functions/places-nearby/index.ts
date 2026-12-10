@@ -44,25 +44,42 @@ function buildQuery(s: number, w: number, n: number, e: number) {
     `);out center tags;`;
 }
 
-async function overpass(query: string): Promise<any[]> {
-  let lastErr: unknown;
-  for (const url of OVERPASS) {
-    try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "oldi-chat/1.0" },
-        body: "data=" + encodeURIComponent(query),
-        signal: AbortSignal.timeout(25000),
+async function overpassOne(url: string, query: string): Promise<any[]> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "oldi-chat/1.0" },
+    body: "data=" + encodeURIComponent(query),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) throw new Error(`overpass ${res.status}`);
+  const data = await res.json();
+  if (!Array.isArray(data.elements)) throw new Error("overpass: respuesta sin elements");
+  return data.elements;
+}
+
+// Hedged request: lanza el siguiente mirror si el anterior tarda >5 s o falla; gana el primero válido.
+function overpass(query: string): Promise<any[]> {
+  return new Promise((resolve, reject) => {
+    let pending = 0, started = 0, done = false, lastErr: unknown;
+    const launch = () => {
+      if (done || started >= OVERPASS.length) return;
+      const url = OVERPASS[started++];
+      pending++;
+      const timer = setTimeout(launch, 5000);
+      overpassOne(url, query).then((r) => {
+        clearTimeout(timer);
+        if (!done) { done = true; resolve(r); }
+      }).catch((err) => {
+        clearTimeout(timer);
+        lastErr = err;
+        pending--;
+        if (done) return;
+        if (started < OVERPASS.length) launch();
+        else if (pending === 0) { done = true; reject(lastErr); }
       });
-      if (!res.ok) throw new Error(`overpass ${res.status}`);
-      const data = await res.json();
-      if (!Array.isArray(data.elements)) throw new Error("overpass: respuesta sin elements");
-      return data.elements;
-    } catch (err) {
-      lastErr = err;
-    }
-  }
-  throw lastErr;
+    };
+    launch();
+  });
 }
 
 function toPlace(el: any, cell: { s: number; w: number; n: number; e: number }): Place | null {

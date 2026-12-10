@@ -2,6 +2,7 @@
 
 import { Plus, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { createClient } from '@/lib/supabase/client'
 import './interactive.css'
@@ -12,7 +13,7 @@ function toLocalInput(d: Date) {
 }
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return (
+  return createPortal(
     <div className="ix-overlay" onClick={onClose}>
       <div className="ix-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
@@ -23,7 +24,8 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

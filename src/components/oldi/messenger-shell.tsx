@@ -3,7 +3,8 @@
 import { MapPin, MessageCircle, Plus, Search, User, UserPlus, Users, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
@@ -347,19 +348,68 @@ function PersonRow({ p, active, unread, onClick }: { p: Profile; active: boolean
   )
 }
 
+// Diálogo en portal (fuera de los contenedores con backdrop-filter): centrado en desktop,
+// hoja inferior en móvil. Cierra con Esc, atrapa el foco y enfoca el primer campo.
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="aero-glass w-full max-w-sm overflow-hidden !bg-white/90" onClick={(e) => e.stopPropagation()}>
-        <div className="aero-titlebar flex items-center justify-between px-4 py-2 text-sm">
+  const panelRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef(onClose)
+  useEffect(() => {
+    closeRef.current = onClose
+  })
+
+  useEffect(() => {
+    const panel = panelRef.current
+    const prev = document.activeElement as HTMLElement | null
+    const focusables = () =>
+      Array.from(
+        panel?.querySelectorAll<HTMLElement>('input, select, textarea, button, [href], [tabindex]:not([tabindex="-1"])') ?? [],
+      ).filter((el) => !el.hasAttribute('disabled'))
+    ;(panel?.querySelector<HTMLElement>('input, select, textarea') ?? focusables()[0])?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeRef.current()
+      if (e.key !== 'Tab') return
+      const els = focusables()
+      if (!els.length) return
+      const first = els[0]
+      const last = els[els.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      prev?.focus?.()
+    }
+  }, [])
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-[rgba(10,30,70,0.35)] backdrop-blur-[6px] md:items-center md:p-4"
+      onClick={onClose}
+    >
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="w-full overflow-hidden rounded-t-[20px] bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_24px_60px_rgba(10,61,145,0.25)] md:w-[min(420px,100vw-32px)] md:rounded-[18px] md:pb-0"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between bg-gradient-to-r from-[#0A3D91] via-[#0B5FFF] to-[#38BDF8] px-4 py-2.5 text-sm font-semibold text-white">
           {title}
-          <button onClick={onClose} aria-label="Cerrar">
+          <button onClick={onClose} aria-label="Cerrar" className="-mr-2 flex size-9 items-center justify-center rounded-lg hover:bg-white/15">
             <X className="size-4" />
           </button>
         </div>
         <div className="p-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

@@ -2,6 +2,7 @@
 
 import { FileText, Loader2, Paperclip, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { createClient } from '@/lib/supabase/client'
 import { formatBytes, prepareMedia, type Attachment, type PreparedMedia } from '@/lib/media'
@@ -112,7 +113,7 @@ export function MediaComposer({
         ? formatBytes(prepared.blob.size)
         : null
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-sky-950/40 p-4 backdrop-blur-sm" role="dialog" aria-modal>
       <div className="aero-glass flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden !rounded-2xl">
         <header className="aero-titlebar flex items-center justify-between px-4 py-2.5">
@@ -172,6 +173,7 @@ export function MediaComposer({
         </div>
       </div>
       <style>{`@keyframes media-slide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}`}</style>
-    </div>
+    </div>,
+    document.body,
   )
 }

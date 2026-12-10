@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { formatBytes, prepareMedia, type Attachment, type PreparedMedia } from '@/lib/media'
 import { uploadPrepared } from '@/lib/media/upload'
 
-export type SendMedia = (kind: 'image' | 'video' | 'file', caption: string, attachment: Attachment) => Promise<unknown>
+export type SendMedia = (kind: 'image' | 'video' | 'file' | 'audio', caption: string, attachment: Attachment) => Promise<unknown>
 
 // Botón 📎 con selector de archivos.
 export function AttachButton({ onFiles }: { onFiles: (files: File[]) => void }) {
@@ -17,7 +17,7 @@ export function AttachButton({ onFiles }: { onFiles: (files: File[]) => void }) 
       <button
         type="button"
         onClick={() => ref.current?.click()}
-        title="Enviar imagen, video o archivo"
+        title="Enviar imagen, video, audio o archivo"
         aria-label="Adjuntar"
         className="aero-btn aero-btn-ghost !px-3"
       >
@@ -107,7 +107,7 @@ export function MediaComposer({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-sky-950/40 p-4 backdrop-blur-sm" role="dialog" aria-modal>
       <div className="aero-glass flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden !rounded-2xl">
         <header className="aero-titlebar flex items-center justify-between px-4 py-2.5">
-          <span className="text-sm font-semibold">Enviar {prepared?.kind === 'video' ? 'video' : prepared?.kind === 'file' ? 'archivo' : 'adjunto'}</span>
+          <span className="text-sm font-semibold">Enviar {prepared?.kind === 'video' ? 'video' : prepared?.kind === 'audio' ? 'audio' : prepared?.kind === 'file' ? 'archivo' : 'adjunto'}</span>
           <button onClick={() => { abort.current?.abort(); onClose() }} aria-label="Cancelar" className="rounded-lg p-1 hover:bg-white/15">
             <X className="size-4" />
           </button>

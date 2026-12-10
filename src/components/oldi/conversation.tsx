@@ -9,6 +9,8 @@ import { createClient } from '@/lib/supabase/client'
 import { useChatScroll } from '@/hooks/use-chat-scroll'
 import { AttachButton, MediaComposer, type SendMedia } from '@/components/chat/media/MediaComposer'
 import { MediaMessage } from '@/components/chat/media/MediaMessage'
+import { AudioMessage } from '@/components/chat/media/AudioMessage'
+import { VoiceRecorder } from '@/components/chat/media/VoiceRecorder'
 import type { Attachment } from '@/lib/media/types'
 import { Avatar } from './avatar'
 import { EmojiPopover } from './emoji-popover'
@@ -39,6 +41,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   const lastTypingSent = useRef(0)
   const lastNudge = useRef(0)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const [recording, setRecording] = useState(false)
   const { containerRef, scrollToBottom } = useChatScroll()
 
   const membersById = useMemo(() => new Map((conv?.members ?? []).map((m) => [m.id, m])), [conv])
@@ -255,6 +258,8 @@ export function Conversation({ conversationId }: { conversationId: string }) {
           </button>
           <EmojiPopover onEmoji={insertEmoji} onSticker={(cp) => insert(cp, 'sticker')} />
           <AttachButton onFiles={(files) => setPendingFiles((cur) => [...cur, ...files])} />
+          <VoiceRecorder conversationId={conversationId} onSend={sendMedia} onRecordingChange={setRecording} />
+          {!recording && (
           <textarea
             ref={inputRef}
             rows={1}
@@ -276,9 +281,12 @@ export function Conversation({ conversationId }: { conversationId: string }) {
               }
             }}
           />
+          )}
+          {!recording && (
           <button type="submit" className="aero-btn !px-3" disabled={!text.trim()} aria-label="Enviar">
             <Send className="size-4" />
           </button>
+          )}
         </form>
       </div>
       {pendingFiles[0] && (
@@ -343,7 +351,21 @@ function MessageRow({
             {time}
           </span>
         )}
-        {(m.kind === 'image' || m.kind === 'video' || m.kind === 'file') && m.attachment ? (
+        {m.kind === 'audio' && m.attachment ? (
+          <>
+            <AudioMessage attachment={m.attachment} mine={mine} />
+            {m.body && (
+              <div
+                className={cn(
+                  'mt-1 rounded-2xl px-3.5 py-2 text-sm break-words whitespace-pre-wrap shadow-sm',
+                  mine ? 'rounded-br-md bg-aero-blue text-white' : 'rounded-bl-md border border-white bg-white text-aero-text',
+                )}
+              >
+                <RichText body={m.body} />
+              </div>
+            )}
+          </>
+        ) : (m.kind === 'image' || m.kind === 'video' || m.kind === 'file') && m.attachment ? (
           <>
             <MediaMessage kind={m.kind} attachment={m.attachment} mine={mine} />
             {m.body && (

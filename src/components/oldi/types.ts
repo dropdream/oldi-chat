@@ -24,7 +24,7 @@ export type Message = {
   conversation_id: string
   sender_id: string | null
   body: string
-  kind: 'text' | 'nudge' | 'system' | 'sticker' | 'image' | 'video' | 'file'
+  kind: 'text' | 'nudge' | 'system' | 'sticker' | 'image' | 'video' | 'file' | 'audio'
   attachment?: Attachment | null
   created_at: string
 }

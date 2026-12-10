@@ -1,3 +1,4 @@
+import { prepareAudio } from './audio'
 import { prepareImage } from './image'
 import { MAX_BYTES, kindOf, type PreparedMedia } from './types'
 import { prepareVideo } from './video'
@@ -19,6 +20,9 @@ export async function prepareMedia(
     } catch {
       // Formato que el navegador no decodifica: se envía como archivo.
     }
+  } else if (kind === 'audio') {
+    onProgress(1)
+    return prepareAudio(file)
   } else if (kind === 'video') {
     try {
       return await prepareVideo(file, onProgress, signal)

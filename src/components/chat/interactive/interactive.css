@@ -35,11 +35,12 @@
 .ix-opt-row { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .ix-opt-label { flex: 1; min-width: 0; word-break: break-word; font-weight: 600; }
 .ix-pct { font-size: 12px; font-weight: 700; color: var(--ix-dark); white-space: nowrap; }
-.ix-voters { position: relative; z-index: 1; display: flex; margin-top: 4px; padding-left: 6px; }
+.ix-voters { position: relative; z-index: 1; display: flex; align-items: center; margin-top: 6px; padding-left: 27px; } /* alineado con el texto de la opción */
 .ix-voters > * { margin-left: -6px; }
+.ix-voters > :first-child { margin-left: 0; }
 .ix-mini {
   width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; background: var(--ix-sky-soft);
-  object-fit: cover; font-size: 9px; font-weight: 700; color: #0A3D91; display: inline-flex; align-items: center; justify-content: center;
+  object-fit: cover; flex: none; line-height: 1; font-size: 9px; font-weight: 700; color: #0A3D91; display: inline-flex; align-items: center; justify-content: center;
 }
 
 .ix-btn {

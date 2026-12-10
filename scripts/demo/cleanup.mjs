@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Limpia usuarios de prueba. Por defecto --dry-run; usa --yes para ejecutar.
-// Conserva: username "dprdrm" y los usuarios demo (user_metadata.demo === true).
+// Conserva: usernames "dprdrm" y "Tiare" y los usuarios demo (user_metadata.demo === true).
 // Uso: SUPABASE_SERVICE_ROLE_KEY=... node scripts/demo/cleanup.mjs [--yes]
-import { adminClient, listAllUsers, isDemo, KEEP_USERNAME } from "./_lib.mjs";
+import { adminClient, listAllUsers, isDemo, KEEP_USERNAMES } from "./_lib.mjs";
 
 const execute = process.argv.includes("--yes");
 const { admin } = adminClient();
@@ -12,7 +12,7 @@ const { data: profiles, error: pe } = await admin.from("profiles").select("id, u
 if (pe) throw pe;
 const uname = new Map(profiles.map((p) => [p.id, p.username]));
 
-const victims = users.filter((u) => !isDemo(u) && uname.get(u.id) !== KEEP_USERNAME);
+const victims = users.filter((u) => !isDemo(u) && !KEEP_USERNAMES.includes(uname.get(u.id)));
 const keepers = users.filter((u) => !victims.includes(u));
 const ids = victims.map((u) => u.id);
 

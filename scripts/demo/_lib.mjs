@@ -2,7 +2,8 @@
 import { createClient } from "@supabase/supabase-js";
 
 export const PROJECT_REF = "exlkoegucyfebrpmbywn";
-export const KEEP_USERNAME = "dprdrm";
+export const KEEP_USERNAMES = ["dprdrm", "Tiare"];
+export const KEEP_USERNAME = KEEP_USERNAMES[0];
 export const DEMO_PASSWORD = "BuilderDay2026!";
 export const UDP = { lat: -33.4497, lon: -70.6614 };
 

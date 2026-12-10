@@ -94,4 +94,20 @@
 .leaflet-container { font-family: inherit; background: var(--pl-bg); }
 .pl-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
 .pl-scroll::-webkit-scrollbar-thumb { background: rgba(10, 61, 145, 0.2); border-radius: 6px; }
+
+.pl-chips {
+  display: flex; gap: 0.5rem; height: 36px; align-items: center; overflow-x: auto; scroll-snap-type: x proximity;
+  scrollbar-width: none; padding-right: 28px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+.pl-chips::-webkit-scrollbar { display: none; }
+.pl-chips .pl-chip { scroll-snap-align: start; height: 32px; }
+.pl-toast {
+  position: absolute; z-index: 700; left: 50%; top: 14px; transform: translateX(-50%); max-width: min(92%, 420px);
+  padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #fff; text-align: center;
+  background: linear-gradient(135deg, #0A3D91, #0B5FFF); box-shadow: 0 8px 24px rgba(10, 61, 145, .35);
+  animation: pl-toast-in .2s ease-out;
+}
+@keyframes pl-toast-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 }

@@ -8,7 +8,7 @@ import {
   FILTERS, SANTIAGO, categoryEmoji, categoryLabel, formatDistance, formatWhen, groupOf, type FilterKey,
 } from "./categories";
 import PlaceDetail from "./place-detail";
-import type { LatLon, Place, PlaceEvent } from "./types";
+import type { Bounds, LatLon, Place, PlaceEvent } from "./types";
 import "./places.css";
 
 const PlacesMap = dynamic(() => import("./places-map"), {
@@ -17,6 +17,7 @@ const PlacesMap = dynamic(() => import("./places-map"), {
 });
 
 const RADII = [500, 1000, 1500, 3000];
+const MAX_MARKERS = 80;
 
 function distanceM(a: LatLon, b: LatLon) {
   const R = 6371000, rad = Math.PI / 180;
@@ -31,10 +32,11 @@ export default function PlacesView() {
   const [center, setCenter] = useState<LatLon>(SANTIAGO);
   const [searchCenter, setSearchCenter] = useState<LatLon>(SANTIAGO);
   const [viewCenter, setViewCenter] = useState<LatLon>(SANTIAGO);
+  const [bounds, setBounds] = useState<Bounds | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const [radius, setRadius] = useState(1500);
   const [places, setPlaces] = useState<Place[]>([]);
   const [loading, setLoading] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterKey>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [flyTo, setFlyTo] = useState<LatLon | null>(null);
@@ -45,21 +47,28 @@ export default function PlacesView() {
   const reqId = useRef(0);
   const started = useRef(false);
 
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 3000);
+  }, []);
+
   const search = useCallback(async (at: LatLon, r: number) => {
     const id = ++reqId.current;
     setLoading(true);
-    setNotice(null);
+    showToast("Buscando lugares cerca…");
     setSearchCenter(at);
     const { data, error } = await supabase.functions.invoke("places-nearby", { body: { lat: at.lat, lon: at.lon, radius: r } });
     if (id !== reqId.current) return;
     setLoading(false);
     if (error || !data) {
-      setNotice("No pudimos cargar los lugares. Reintenta en un momento.");
+      showToast("No pudimos cargar los lugares. Reintenta en un momento.");
       return;
     }
     setPlaces(data.places as Place[]);
-    if (data.partial) setNotice("Algunas zonas aún se están cargando; pulsa «Buscar aquí» de nuevo en unos segundos.");
-  }, [supabase]);
+    if (data.partial) showToast("Algunas zonas aún se están cargando; pulsa «Buscar aquí» en unos segundos.");
+  }, [supabase, showToast]);
 
   const loadEvents = useCallback(async () => {
     const since = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
@@ -103,6 +112,25 @@ export default function PlacesView() {
       .sort((a, b) => a.distance - b.distance);
   }, [places, origin, radius, filter, searchCenter]);
 
+  const onMoved = useCallback((c: LatLon, b: Bounds) => {
+    setViewCenter(c);
+    setBounds(b);
+  }, []);
+
+  // Solo marcadores dentro del mapa visible, máx. 80 (los más cercanos al centro de la vista).
+  const markers = useMemo(() => {
+    const inView = bounds
+      ? visible.filter((p) => p.lat >= bounds.south && p.lat <= bounds.north && p.lon >= bounds.west && p.lon <= bounds.east)
+      : visible;
+    const top = inView
+      .map((p) => ({ p, d: distanceM(viewCenter, p) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, MAX_MARKERS)
+      .map((x) => x.p);
+    const sel = visible.find((p) => p.id === selectedId);
+    return sel && !top.includes(sel) ? [...top, sel] : top;
+  }, [visible, bounds, viewCenter, selectedId]);
+
   const selected = visible.find((p) => p.id === selectedId) ?? places.find((p) => p.id === selectedId) ?? null;
   const selectedFull = selected ? { ...selected, distance: Math.round(distanceM(origin, selected)) } : null;
 
@@ -132,11 +160,11 @@ export default function PlacesView() {
         <PlacesMap
           center={center}
           me={me}
-          places={visible}
+          places={markers}
           selectedId={selectedId}
           flyTo={flyTo}
           onSelect={(id) => select(id, false)}
-          onMoved={setViewCenter}
+          onMoved={onMoved}
         />
       </div>
 
@@ -161,7 +189,7 @@ export default function PlacesView() {
           </div>
           {tab === "places" && (
             <>
-              <div className="pl-scroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+              <div className="pl-chips">
                 {FILTERS.map((f) => (
                   <button key={f.key} className="pl-chip" data-active={filter === f.key} onClick={() => setFilter(f.key)}>
                     <span>{f.emoji}</span> {f.label}
@@ -173,15 +201,14 @@ export default function PlacesView() {
                 <select className="pl-input !w-auto !py-1" value={radius} onChange={(e) => changeRadius(Number(e.target.value))}>
                   {RADII.map((r) => <option key={r} value={r}>{formatDistance(r)}</option>)}
                 </select>
-                <span className="ml-auto text-xs text-[var(--pl-muted)]">{visible.length} lugares</span>
+                <span className="ml-auto text-xs text-[var(--pl-muted)]">{markers.length} de {visible.length} en el mapa</span>
               </div>
             </>
           )}
         </div>
 
         <div className="pl-scroll flex-1 overflow-y-auto p-2">
-          {loading && <p className="p-3 text-sm text-[var(--pl-muted)]">Buscando lugares cerca…</p>}
-          {notice && <p className="m-1 rounded-xl bg-[#E0F2FE] p-2 text-xs">{notice}</p>}
+          {loading && visible.length === 0 && <p className="p-3 text-sm text-[var(--pl-muted)]">Buscando lugares cerca…</p>}
           {tab === "places" ? (
             <>
               {!loading && visible.length === 0 && (
@@ -236,6 +263,13 @@ export default function PlacesView() {
           )}
         </div>
       </aside>
+
+      {/* Aviso temporal (3 s) */}
+      {toast && (
+        <div className="pl-toast" role="status">
+          {toast}
+        </div>
+      )}
 
       {/* Controles flotantes */}
       <div className="absolute right-3 top-3 z-[400] flex flex-col items-end gap-2 md:right-4 md:top-4">

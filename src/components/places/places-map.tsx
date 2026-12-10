@@ -6,7 +6,7 @@ import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-lea
 import "leaflet/dist/leaflet.css";
 import "./places.css";
 import { categoryEmoji } from "./categories";
-import type { LatLon, Place } from "./types";
+import type { Bounds, LatLon, Place } from "./types";
 
 const meIcon = L.divIcon({
   className: "pl-marker",
@@ -25,8 +25,17 @@ function placeIcon(p: Place, active: boolean) {
   });
 }
 
-function Controller({ center, flyTo, onMoved }: { center: LatLon; flyTo: LatLon | null; onMoved: (c: LatLon) => void }) {
+function report(map: L.Map, onMoved: (c: LatLon, b: Bounds) => void) {
+  const c = map.getCenter();
+  const b = map.getBounds();
+  onMoved({ lat: c.lat, lon: c.lng }, { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() });
+}
+
+function Controller({ center, flyTo, onMoved }: { center: LatLon; flyTo: LatLon | null; onMoved: (c: LatLon, b: Bounds) => void }) {
   const map = useMap();
+  useEffect(() => {
+    report(map, onMoved);
+  }, [map, onMoved]);
   useEffect(() => {
     map.setView([center.lat, center.lon], map.getZoom());
   }, [center.lat, center.lon, map]);
@@ -39,10 +48,7 @@ function Controller({ center, flyTo, onMoved }: { center: LatLon; flyTo: LatLon 
     return () => ro.disconnect();
   }, [map]);
   useMapEvents({
-    moveend: () => {
-      const c = map.getCenter();
-      onMoved({ lat: c.lat, lon: c.lng });
-    },
+    moveend: () => report(map, onMoved),
   });
   return null;
 }
@@ -56,13 +62,9 @@ export default function PlacesMap({
   selectedId: string | null;
   flyTo: LatLon | null;
   onSelect: (id: string) => void;
-  onMoved: (c: LatLon) => void;
+  onMoved: (c: LatLon, b: Bounds) => void;
 }) {
-  const shown = useMemo(() => {
-    const top = places.slice(0, 250);
-    const sel = places.find((p) => p.id === selectedId);
-    return sel && !top.includes(sel) ? [...top, sel] : top;
-  }, [places, selectedId]);
+  const shown = places;
   const icons = useMemo(
     () => new Map(shown.map((p) => [p.id + (p.id === selectedId ? "|a" : ""), placeIcon(p, p.id === selectedId)])),
     [shown, selectedId],

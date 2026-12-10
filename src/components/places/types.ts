@@ -23,3 +23,5 @@ export type PlaceEvent = {
 };
 
 export type LatLon = { lat: number; lon: number };
+
+export type Bounds = { south: number; west: number; north: number; east: number };

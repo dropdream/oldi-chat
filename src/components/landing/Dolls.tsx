@@ -1,26 +1,22 @@
-export function Doll({ color, size = 120 }: { color: "green" | "blue"; size?: number }) {
-  const [a, b] = color === "green" ? ["#b9f27a", "#3fae2a"] : ["#8fd0ff", "#2a6fd6"];
-  const id = `d-${color}`;
+/** Muñequito reinterpretado en estilo flat/3D moderno (SVG propio). */
+export function Doll({ color = "blue", size = 120 }: { color?: "blue" | "white"; size?: number }) {
+  const [a, b] = color === "white" ? ["#FFFFFF", "#BAE6FD"] : ["#38BDF8", "#0A3D91"];
+  const id = `doll-${color}`;
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
       <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={a} />
           <stop offset="1" stopColor={b} />
         </linearGradient>
       </defs>
-      <circle cx="60" cy="32" r="22" fill={`url(#${id})`} stroke="#fff" strokeWidth="4" />
-      <path d="M60 58c-26 0-42 18-42 44v8h84v-8c0-26-16-44-42-44z" fill={`url(#${id})`} stroke="#fff" strokeWidth="4" />
-      <ellipse cx="52" cy="24" rx="9" ry="5" fill="#fff" opacity=".55" />
+      <path d="M60 60c-26 0-40 16-40 40v10c0 4 3 6 6 6h68c3 0 6-2 6-6v-10c0-24-14-40-40-40z" fill={`url(#${id})`} />
+      <circle cx="60" cy="34" r="24" fill={`url(#${id})`} />
+      <path d="M38 27a24 24 0 0 1 30-17" stroke="#fff" strokeOpacity=".6" strokeWidth="5" strokeLinecap="round" fill="none" />
+      <circle cx="26" cy="64" r="12" fill={`url(#${id})`} opacity=".9" />
+      <circle cx="94" cy="64" r="12" fill={`url(#${id})`} opacity=".9" />
     </svg>
   );
 }
 
-export default function Dolls() {
-  return (
-    <>
-      <Doll color="green" />
-      <Doll color="blue" size={104} />
-    </>
-  );
-}
+export default Doll;

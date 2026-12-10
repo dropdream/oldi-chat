@@ -22,7 +22,7 @@ export default function InstallButton({ className }: { className?: string }) {
     <div>
       <button
         type="button"
-        className={className ?? styles.btnGreen}
+        className={className ?? styles.btnWhite}
         onClick={async () => {
           if (evt) {
             await evt.prompt();

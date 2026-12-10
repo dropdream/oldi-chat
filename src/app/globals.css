@@ -1,26 +1,174 @@
 @import "tailwindcss";
 
+/* ═══════════════ Tokens Aero (Frutiger Aero / Windows 7) ═══════════════
+   Reutilizables por cualquier página:
+   - .aero-sky       fondo degradado cielo con burbujas suaves (pantalla completa)
+   - .aero-glass     panel de vidrio translúcido con borde brillante
+   - .aero-titlebar  barra de título de ventana (vidrio azul)
+   - .aero-btn       botón "gel" con brillo superior (+ .aero-btn-green / .aero-btn-ghost)
+   - .aero-input     campo de texto hundido
+   - .aero-avatar    marco brillante de avatar
+   - .status-dot     punto de estado (+ .status-online|away|busy|offline)
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --aero-sky-top: #2f8fe0;
+  --aero-sky-mid: #7cc4f5;
+  --aero-sky-bottom: #d9f2ff;
+  --aero-grass: #6cc24a;
+  --aero-blue: #1e73d8;
+  --aero-blue-dark: #0d4c9c;
+  --aero-green: #3fae2a;
+  --aero-green-dark: #237a14;
+  --aero-text: #10314f;
+  --aero-text-muted: #4a6886;
+  --aero-glass-bg: rgba(255, 255, 255, 0.55);
+  --aero-glass-strong: rgba(255, 255, 255, 0.78);
+  --aero-glass-border: rgba(255, 255, 255, 0.85);
+  --aero-shadow: 0 8px 32px rgba(16, 60, 110, 0.25), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+  --aero-radius: 14px;
+
+  --status-online: #4cd137;
+  --status-away: #f6c23e;
+  --status-busy: #e8413c;
+  --status-offline: #9aa5b1;
+
+  --background: var(--aero-sky-bottom);
+  --foreground: var(--aero-text);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-aero-blue: var(--aero-blue);
+  --color-aero-blue-dark: var(--aero-blue-dark);
+  --color-aero-green: var(--aero-green);
+  --color-aero-text: var(--aero-text);
+  --color-aero-muted: var(--aero-text-muted);
+  --color-status-online: var(--status-online);
+  --color-status-away: var(--status-away);
+  --color-status-busy: var(--status-busy);
+  --color-status-offline: var(--status-offline);
+  --font-sans: "Segoe UI", var(--font-geist-sans), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Segoe UI", var(--font-geist-sans), system-ui, sans-serif;
+}
+
+@layer components {
+  .aero-sky {
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.55) 0 38px, transparent 40px),
+      radial-gradient(circle at 82% 12%, rgba(255, 255, 255, 0.35) 0 22px, transparent 24px),
+      radial-gradient(circle at 70% 70%, rgba(255, 255, 255, 0.28) 0 60px, transparent 62px),
+      radial-gradient(circle at 28% 82%, rgba(255, 255, 255, 0.3) 0 30px, transparent 32px),
+      radial-gradient(ellipse 120% 40% at 50% 110%, rgba(108, 194, 74, 0.55), transparent 70%),
+      linear-gradient(180deg, var(--aero-sky-top) 0%, var(--aero-sky-mid) 45%, var(--aero-sky-bottom) 100%);
+    background-attachment: fixed;
+  }
+
+  .aero-glass {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), var(--aero-glass-bg));
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    border: 1px solid var(--aero-glass-border);
+    border-radius: var(--aero-radius);
+    box-shadow: var(--aero-shadow);
+  }
+
+  .aero-titlebar {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.1) 50%, transparent 51%),
+      linear-gradient(180deg, #5aa9ee, #1f6fc9);
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+    font-weight: 600;
+  }
+
+  .aero-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.45rem 1.1rem;
+    border-radius: 999px;
+    color: #fff;
+    font-weight: 600;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.15) 49%, transparent 50%),
+      linear-gradient(180deg, #4aa3f0, var(--aero-blue) 60%, var(--aero-blue-dark));
+    border: 1px solid var(--aero-blue-dark);
+    box-shadow: 0 2px 6px rgba(13, 76, 156, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    transition: filter 0.15s, transform 0.05s;
+    cursor: pointer;
+  }
+  .aero-btn:hover { filter: brightness(1.1) saturate(1.1); }
+  .aero-btn:active { transform: translateY(1px); filter: brightness(0.95); }
+  .aero-btn:disabled { opacity: 0.6; cursor: default; }
+  .aero-btn-green {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.15) 49%, transparent 50%),
+      linear-gradient(180deg, #7fd65c, var(--aero-green) 60%, var(--aero-green-dark));
+    border-color: var(--aero-green-dark);
+  }
+  .aero-btn-ghost {
+    color: var(--aero-text);
+    text-shadow: none;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.6) 49%, rgba(220, 236, 250, 0.7) 50%, rgba(240, 248, 255, 0.9));
+    border: 1px solid rgba(120, 160, 200, 0.6);
+    box-shadow: 0 1px 3px rgba(16, 60, 110, 0.15);
+  }
+
+  .aero-input {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(110, 150, 190, 0.6);
+    box-shadow: inset 0 1px 3px rgba(16, 60, 110, 0.15);
+    color: var(--aero-text);
+    outline: none;
+  }
+  .aero-input:focus {
+    border-color: var(--aero-blue);
+    box-shadow: inset 0 1px 3px rgba(16, 60, 110, 0.15), 0 0 0 3px rgba(74, 163, 240, 0.3);
+  }
+
+  .aero-avatar {
+    border-radius: 12px;
+    padding: 3px;
+    background: linear-gradient(160deg, #ffffff, #b9e3ff 40%, #6cc24a);
+    box-shadow: 0 3px 10px rgba(16, 60, 110, 0.35), inset 0 1px 0 #fff;
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+  }
+  .status-online { background: var(--status-online); }
+  .status-away { background: var(--status-away); }
+  .status-busy { background: var(--status-busy); }
+  .status-offline { background: var(--status-offline); }
+
+  .aero-shake { animation: aero-shake 0.6s ease-in-out 2; }
+}
+
+@keyframes aero-shake {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-10px, 3px); }
+  30% { transform: translate(9px, -4px); }
+  45% { transform: translate(-8px, -2px); }
+  60% { transform: translate(7px, 4px); }
+  75% { transform: translate(-4px, 2px); }
 }

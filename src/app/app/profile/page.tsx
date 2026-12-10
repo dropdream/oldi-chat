@@ -121,7 +121,7 @@ export default function ProfilePage() {
     <div className="flex-1 overflow-y-auto p-4 md:p-8">
       <div className="mx-auto flex max-w-xl flex-col gap-5">
         <div className="flex items-center gap-4">
-          <Avatar url={me.avatar_url} size={80} status={me.status} />
+          <Avatar url={me.avatar_url} name={me.display_name} seed={me.username} size={80} status={me.status} />
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-2xl font-semibold text-aero-blue-dark">{me.display_name}</h1>
             <p className="text-sm text-slate-500">@{me.username}</p>

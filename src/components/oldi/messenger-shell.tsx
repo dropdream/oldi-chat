@@ -141,7 +141,7 @@ function MeHeader() {
   return (
     <div className="flex items-center gap-3 p-4">
       <Link href="/app/profile">
-        <Avatar url={me.avatar_url} size={52} status={me.status} />
+        <Avatar url={me.avatar_url} name={me.display_name} seed={me.username} size={52} status={me.status} />
       </Link>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
@@ -331,7 +331,7 @@ function PersonRow({ p, active, unread, onClick }: { p: Profile; active: boolean
       onClick={onClick}
       className={cn('flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-white/80', active && 'bg-white shadow-sm')}
     >
-      <Avatar url={p.avatar_url} size={30} status={p.status} />
+      <Avatar url={p.avatar_url} name={p.display_name} seed={p.username} size={30} status={p.status} />
       <div className={cn('min-w-0 flex-1', p.status === 'offline' && 'opacity-60')}>
         <div className={cn('truncate text-sm', unread && 'font-bold text-aero-blue')}>
           {p.display_name}
@@ -432,7 +432,7 @@ export function MemberPicker({
               setSelected(next)
             }}
           />
-          <Avatar url={p.avatar_url} size={22} status={p.status} />
+          <Avatar url={p.avatar_url} name={p.display_name} seed={p.username} size={22} status={p.status} />
           <span className="truncate">{p.display_name}</span>
         </label>
       ))}

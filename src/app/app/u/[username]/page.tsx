@@ -41,7 +41,7 @@ export default function PublicProfilePage() {
     <div className="flex-1 overflow-y-auto p-4 md:p-8">
       <div className="mx-auto flex max-w-xl flex-col gap-5">
         <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-br from-blue-600 to-sky-400 p-5 text-white">
-          <Avatar url={profile.avatar_url} size={72} status={profile.status} />
+          <Avatar url={profile.avatar_url} name={profile.display_name} seed={profile.username} size={72} status={profile.status} />
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-xl font-bold">{profile.display_name}</h1>
             <p className="text-sm text-white/80">@{profile.username}</p>

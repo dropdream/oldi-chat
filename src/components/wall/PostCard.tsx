@@ -112,7 +112,7 @@ export function PostCard({ post, onDeleted }: { post: WallPost; onDeleted?: (id:
   return (
     <article className="flex gap-3 border-b border-sky-100 px-1 py-3">
       <Link href={`/app/u/${post.author?.username ?? ''}`}>
-        <Avatar url={post.author?.avatar_url} size={40} />
+        <Avatar url={post.author?.avatar_url} name={post.author?.display_name} seed={post.author?.username} size={40} />
       </Link>
       <div className="min-w-0 flex-1">
         <Header post={post} />

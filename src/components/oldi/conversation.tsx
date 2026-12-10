@@ -203,7 +203,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
           <Link href="/app" className="md:hidden" aria-label="Volver">
             <ArrowLeft className="size-5" />
           </Link>
-          <Avatar url={other?.avatar_url} group={conv?.type === 'group'} size={36} status={other?.status} />
+          <Avatar url={other?.avatar_url} name={other?.display_name} seed={other?.username} group={conv?.type === 'group'} size={36} status={other?.status} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold">{title}</div>
             <div className="truncate text-xs font-normal text-white/80">
@@ -365,7 +365,7 @@ function MessageRow({
   return (
     <div className={cn('flex gap-2', mine ? 'justify-end' : 'justify-start', !grouped && 'mt-3')}>
       {!mine && (
-        <div className="w-7 shrink-0">{!grouped && <Avatar url={sender?.avatar_url} size={24} />}</div>
+        <div className="w-7 shrink-0">{!grouped && <Avatar url={sender?.avatar_url} name={sender?.display_name} seed={sender?.username} size={24} />}</div>
       )}
       <div className={cn('flex max-w-[75%] flex-col', mine && 'items-end')}>
         {!grouped && (

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import styles from "@/components/landing/landing.module.css";
-import { Doll } from "@/components/landing/Dolls";
+import { ChatEmoji } from "@/components/landing/ChatEmoji";
 import { DesktopMock, PhoneMock } from "@/components/landing/Mockups";
 import PlacesMap from "@/components/landing/PlacesMap";
 import InstallButton from "@/components/landing/InstallButton";
@@ -54,7 +54,7 @@ export default function Home() {
         <div className={styles.wrap}>
           <nav className={styles.nav}>
             <Link href="/" className={styles.brand}>
-              <Doll color="white" size={34} /> Oldi Chat
+              <ChatEmoji size={34} /> Oldi Chat
             </Link>
             <div className={styles.navLinks}>
               <a href="#caracteristicas" className={styles.link}>Características</a>
@@ -178,7 +178,7 @@ export default function Home() {
                 <div className={styles.stars}>★★★★★</div>
                 <p>«{q}»</p>
                 <figcaption className={styles.person}>
-                  <Doll size={40} />
+                  <ChatEmoji size={40} />
                   <span>{n}<small>{r}</small></span>
                 </figcaption>
               </figure>

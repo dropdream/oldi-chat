@@ -3,8 +3,10 @@ import { BuddyLogo } from './buddy-logo'
 // Ventana estilo login de Messenger: barra de título de vidrio + avatar grande con marco brillante.
 export function AuthWindow({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="aero-sky flex min-h-svh items-center justify-center p-4">
-      <div className="aero-glass w-full max-w-sm overflow-hidden">
+    <main className="aero-sky relative flex min-h-svh items-center justify-center overflow-hidden p-4">
+      <span aria-hidden className="pointer-events-none absolute -left-10 top-20 size-40 rounded-full border border-white/60 bg-white/25" />
+      <span aria-hidden className="pointer-events-none absolute -right-8 bottom-24 size-56 rounded-full border border-white/60 bg-white/20" />
+      <div className="aero-glass relative w-full max-w-sm overflow-hidden">
         <div className="aero-titlebar flex items-center gap-2 px-3 py-1.5 text-sm">
           <BuddyLogo size={18} />
           <span>Oldi Chat — {title}</span>

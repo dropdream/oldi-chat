@@ -6,6 +6,7 @@ import { useState } from 'react'
 
 import { safeNextPath } from '@/lib/safe-next-path'
 import { createClient } from '@/lib/supabase/client'
+import RememberMe from '@/components/auth/RememberMe'
 import { STATUSES, STATUS_LABEL, type Status } from '@/components/oldi/status'
 
 export function LoginForm() {
@@ -56,6 +57,10 @@ export function LoginForm() {
           ))}
         </select>
       </label>
+      <div className="flex items-center justify-between text-aero-muted">
+        <RememberMe />
+        <Link href="/auth/forgot-password" className="text-aero-blue underline-offset-4 hover:underline">¿Olvidaste tu contraseña?</Link>
+      </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button type="submit" className="aero-btn mt-1 w-full" disabled={isLoading}>
         {isLoading ? 'Iniciando sesión…' : 'Iniciar sesión'}

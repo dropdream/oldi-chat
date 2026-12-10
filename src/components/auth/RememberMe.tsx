@@ -12,7 +12,7 @@ export default function RememberMe() {
     } catch {}
   }, []);
   return (
-    <div className="flex flex-col gap-1 text-sm text-[color:var(--aero-text)]">
+    <div className="flex text-sm">
       <label className="flex items-center gap-2">
         <input
           type="checkbox"

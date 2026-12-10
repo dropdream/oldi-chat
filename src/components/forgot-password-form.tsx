@@ -4,16 +4,6 @@ import { useState } from 'react'
 
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
-import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import Link from 'next/link'
 
 export function ForgotPasswordForm({ className, ...props }: React.ComponentPropsWithoutRef<'div'>) {
@@ -43,58 +33,43 @@ export function ForgotPasswordForm({ className, ...props }: React.ComponentProps
   }
 
   return (
-    <div className={cn('flex flex-col gap-6', className)} {...props}>
+    <div className={cn('flex w-full flex-col gap-3 text-sm', className)} {...props}>
       {success ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-medium text-lg tracking-normal">Check Your Email</CardTitle>
-            <CardDescription>Password reset instructions sent</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              If you registered using your email and password, you will receive a password reset
-              email.
-            </p>
-          </CardContent>
-        </Card>
+        <div className="grid gap-2 text-center">
+          <h2 className="text-lg font-bold text-aero-blue-dark">Revisa tu correo</h2>
+          <p className="text-aero-muted">
+            Si te registraste con correo y contraseña, recibirás un mensaje con las instrucciones para restablecerla.
+          </p>
+          <Link href="/login" className="aero-btn mt-2">Volver a iniciar sesión</Link>
+        </div>
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle className="font-medium text-lg tracking-normal">
-              Reset Your Password
-            </CardTitle>
-            <CardDescription>
-              Type in your email and we&apos;ll send you a link to reset your password
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleForgotPassword}>
-              <div className="flex flex-col gap-6">
-                <div className="grid gap-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="m@example.com"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
-                {error && <p className="text-sm text-red-500">{error}</p>}
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? 'Sending...' : 'Send reset email'}
-                </Button>
-              </div>
-              <div className="mt-4 text-center text-sm">
-                Already have an account?{' '}
-                <Link href="/login" className="underline underline-offset-4">
-                  Sign in
-                </Link>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
+        <form onSubmit={handleForgotPassword} className="flex flex-col gap-3">
+          <p className="text-center text-aero-muted">
+            Escribe tu correo y te enviaremos un enlace para restablecer tu contraseña.
+          </p>
+          <label className="grid gap-1">
+            <span className="text-aero-muted">Correo electrónico</span>
+            <input
+              id="email"
+              className="aero-input"
+              type="email"
+              placeholder="tu@correo.com"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          {error && <p className="text-sm text-red-600">{error}</p>}
+          <button type="submit" className="aero-btn w-full" disabled={isLoading}>
+            {isLoading ? 'Enviando…' : 'Enviar enlace'}
+          </button>
+          <p className="text-center text-aero-muted">
+            ¿Ya tienes cuenta?{' '}
+            <Link href="/login" className="font-semibold text-aero-blue underline-offset-4 hover:underline">
+              Inicia sesión
+            </Link>
+          </p>
+        </form>
       )}
     </div>
   )

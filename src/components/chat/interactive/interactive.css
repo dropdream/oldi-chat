@@ -1,0 +1,94 @@
+/* Encuestas y sorteos — azul / celeste / blanco, estilo 2026 */
+.ix-card {
+  --ix-primary: #0B5FFF;
+  --ix-dark: #0A3D91;
+  --ix-sky: #38BDF8;
+  --ix-sky-soft: #7DD3FC;
+  --ix-bg: #F5FAFF;
+  background: #fff;
+  border: 1px solid rgba(10, 61, 145, 0.14);
+  border-radius: 18px;
+  box-shadow: 0 6px 24px rgba(10, 61, 145, 0.12);
+  color: #0A2A5E;
+  width: min(340px, 100%);
+  overflow: hidden;
+  position: relative;
+}
+.ix-head { padding: 12px 14px 8px; background: linear-gradient(135deg, #EAF3FF, #F5FAFF); border-bottom: 1px solid rgba(10, 61, 145, 0.08); }
+.ix-tag { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ix-primary); }
+.ix-title { font-size: 15px; font-weight: 700; line-height: 1.25; margin-top: 2px; word-break: break-word; }
+.ix-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+
+.ix-opt {
+  position: relative; overflow: hidden; text-align: left; width: 100%;
+  border: 1px solid rgba(10, 61, 145, 0.18); border-radius: 12px; background: #fff;
+  padding: 8px 10px; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.ix-opt:hover:not(:disabled) { border-color: var(--ix-primary); background: var(--ix-bg); }
+.ix-opt:disabled { cursor: default; }
+.ix-opt[data-mine="true"] { border-color: var(--ix-primary); box-shadow: 0 0 0 2px rgba(11, 95, 255, .15); }
+.ix-bar {
+  position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, rgba(56, 189, 248, .35), rgba(125, 211, 252, .25));
+  transition: width .5s cubic-bezier(.2, .8, .2, 1); z-index: 0;
+}
+.ix-opt[data-mine="true"] .ix-bar { background: linear-gradient(90deg, rgba(11, 95, 255, .3), rgba(56, 189, 248, .25)); }
+.ix-opt-row { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.ix-opt-label { flex: 1; min-width: 0; word-break: break-word; font-weight: 600; }
+.ix-pct { font-size: 12px; font-weight: 700; color: var(--ix-dark); white-space: nowrap; }
+.ix-voters { position: relative; z-index: 1; display: flex; margin-top: 4px; padding-left: 6px; }
+.ix-voters > * { margin-left: -6px; }
+.ix-mini {
+  width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; background: var(--ix-sky-soft);
+  object-fit: cover; font-size: 9px; font-weight: 700; color: #0A3D91; display: inline-flex; align-items: center; justify-content: center;
+}
+
+.ix-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; color: #fff; border: 0; cursor: pointer;
+  background: linear-gradient(135deg, #0B5FFF, #38BDF8); box-shadow: 0 4px 12px rgba(11, 95, 255, .28);
+  transition: filter .15s, transform .08s;
+}
+.ix-btn:hover:not(:disabled) { filter: brightness(1.07); }
+.ix-btn:active:not(:disabled) { transform: translateY(1px); }
+.ix-btn:disabled { opacity: .55; cursor: default; box-shadow: none; }
+.ix-btn-ghost { background: #fff; color: #0A3D91; border: 1px solid rgba(10, 61, 145, .2); box-shadow: none; }
+.ix-meta { font-size: 12px; color: #5B7AA6; }
+
+/* Ruleta + ganador */
+.ix-roulette {
+  height: 64px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #0A3D91, #0B5FFF 60%, #38BDF8); color: #fff; font-size: 20px; font-weight: 800;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .25); letter-spacing: .01em; padding: 0 12px; text-align: center;
+}
+.ix-roulette[data-spin="true"] { animation: ix-pulse .35s ease-in-out infinite alternate; }
+.ix-winner {
+  border-radius: 14px; padding: 14px 12px; text-align: center; color: #fff; position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #0A3D91, #0B5FFF 55%, #38BDF8); animation: ix-pop .5s cubic-bezier(.2, 1.4, .4, 1);
+}
+.ix-winner b { display: block; font-size: 22px; margin-top: 2px; }
+.ix-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.ix-confetti i {
+  position: absolute; top: -10px; width: 7px; height: 12px; border-radius: 2px; opacity: 0;
+  animation: ix-fall 2.4s ease-in forwards;
+}
+
+@keyframes ix-pulse { from { transform: scale(1); } to { transform: scale(1.025); } }
+@keyframes ix-pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ix-fall {
+  0% { transform: translateY(0) rotate(0); opacity: 1; }
+  100% { transform: translateY(260px) rotate(540deg); opacity: 0; }
+}
+
+/* Diálogos de creación */
+.ix-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(10, 42, 94, .35); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.ix-dialog { width: min(440px, 100%); max-height: 90dvh; overflow-y: auto; background: #fff; border-radius: 22px; padding: 18px; box-shadow: 0 24px 60px rgba(10, 61, 145, .35); color: #0A2A5E; }
+.ix-input {
+  width: 100%; padding: 9px 12px; border-radius: 11px; border: 1px solid rgba(10, 61, 145, .22); background: #fff; color: #0A2A5E; font-size: 14px; outline: none;
+}
+.ix-input:focus { border-color: #0B5FFF; box-shadow: 0 0 0 3px rgba(11, 95, 255, .18); }
+.ix-menu {
+  position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 60; min-width: 170px; padding: 6px; border-radius: 16px; background: #fff;
+  border: 1px solid rgba(10, 61, 145, .14); box-shadow: 0 12px 32px rgba(10, 61, 145, .22);
+}
+.ix-menu button { display: flex; width: 100%; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #0A3D91; text-align: left; }
+.ix-menu button:hover { background: #EAF3FF; }

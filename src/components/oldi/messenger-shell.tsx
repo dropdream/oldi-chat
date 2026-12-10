@@ -1,0 +1,483 @@
+'use client'
+
+import { MapPin, MessageCircle, Plus, Search, User, UserPlus, Users, X } from 'lucide-react'
+import Link from 'next/link'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useMemo, useState } from 'react'
+
+import { cn } from '@/lib/utils'
+import { createClient } from '@/lib/supabase/client'
+import { Avatar } from './avatar'
+import { BuddyLogo } from './buddy-logo'
+import { useShell } from './shell-context'
+import { STATUSES, STATUS_LABEL, type Status } from './status'
+import type { ConversationSummary, Profile } from './types'
+
+type Tab = 'chats' | 'groups'
+
+export function groupTitle(c: ConversationSummary, meId: string) {
+  if (c.type === 'group') return c.name || 'Grupo'
+  const other = c.members.find((m) => m.id !== meId)
+  return other?.display_name ?? 'Conversación'
+}
+
+export function MessengerShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const [tab, setTab] = useState<Tab>('chats')
+  const openConv = searchParams.get('c')
+
+  const isPlaces = pathname.startsWith('/app/places')
+  const isProfile = pathname.startsWith('/app/profile')
+  const isHome = pathname === '/app'
+  // Móvil: en /app sin conversación se muestra la lista; en lo demás, el contenido.
+  const mobileShowsList = isHome && !openConv
+
+  return (
+    <div className="aero-sky flex h-svh w-full overflow-hidden text-aero-text">
+      {/* Barra lateral delgada (desktop) */}
+      <nav className="hidden w-14 shrink-0 flex-col items-center gap-2 border-r border-white/60 bg-white/50 py-3 backdrop-blur-xl md:flex">
+        <BuddyLogo size={30} className="mb-2" />
+        <RailButton label="Chats" active={isHome && tab === 'chats'} href="/app" onClick={() => setTab('chats')}>
+          <MessageCircle className="size-5" />
+        </RailButton>
+        <RailButton label="Grupos" active={isHome && tab === 'groups'} href="/app" onClick={() => setTab('groups')}>
+          <Users className="size-5" />
+        </RailButton>
+        <div className="flex-1" />
+        <RailButton label="Lugares" active={isPlaces} href="/app/places">
+          <MapPin className="size-5" />
+        </RailButton>
+        <RailButton label="Perfil" active={isProfile} href="/app/profile">
+          <User className="size-5" />
+        </RailButton>
+      </nav>
+
+      {/* Columna de contactos */}
+      <aside
+        className={cn(
+          'w-full shrink-0 flex-col border-r border-white/60 bg-white/55 backdrop-blur-xl md:w-80',
+          mobileShowsList ? 'flex' : 'hidden',
+          isPlaces ? 'md:hidden' : 'md:flex',
+        )}
+      >
+        <ContactsColumn tab={tab} setTab={setTab} />
+      </aside>
+
+      {/* Área principal */}
+      <main className={cn('min-w-0 flex-1 flex-col pb-14 md:pb-0', mobileShowsList ? 'hidden md:flex' : 'flex')}>
+        {children}
+      </main>
+
+      {/* Barra inferior (móvil) */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-14 items-stretch border-t border-white/70 bg-white/80 backdrop-blur-xl md:hidden">
+        <MobileTab href="/app" label="Chats" active={isHome}>
+          <MessageCircle className="size-5" />
+        </MobileTab>
+        <MobileTab href="/app/places" label="Lugares" active={isPlaces}>
+          <MapPin className="size-5" />
+        </MobileTab>
+        <MobileTab href="/app/profile" label="Perfil" active={isProfile}>
+          <User className="size-5" />
+        </MobileTab>
+      </nav>
+    </div>
+  )
+}
+
+function RailButton({
+  label,
+  active,
+  href,
+  onClick,
+  children,
+}: {
+  label: string
+  active: boolean
+  href: string
+  onClick?: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className={cn(
+        'flex size-10 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white hover:text-aero-blue',
+        active && 'bg-aero-blue text-white shadow-md hover:bg-aero-blue hover:text-white',
+      )}
+    >
+      {children}
+    </Link>
+  )
+}
+
+function MobileTab({ href, label, active, children }: { href: string; label: string; active: boolean; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className={cn('flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] text-slate-500', active && 'text-aero-blue')}
+    >
+      {children}
+      {label}
+    </Link>
+  )
+}
+
+function MeHeader() {
+  const { me, setMe } = useShell()
+  const supabase = useMemo(() => createClient(), [])
+  const [editing, setEditing] = useState(false)
+  const [msg, setMsg] = useState(me.personal_message ?? '')
+
+  const update = async (patch: Partial<Profile>) => {
+    setMe({ ...me, ...patch })
+    await supabase.from('profiles').update(patch).eq('id', me.id)
+  }
+
+  return (
+    <div className="flex items-center gap-3 p-4">
+      <Link href="/app/profile">
+        <Avatar url={me.avatar_url} size={52} status={me.status} />
+      </Link>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <span className="truncate font-semibold">{me.display_name}</span>
+          <select
+            aria-label="Estado"
+            className="rounded-md bg-transparent text-xs text-slate-500 outline-none hover:bg-white/80"
+            value={me.status}
+            onChange={(e) => update({ status: e.target.value as Status })}
+          >
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                ({STATUS_LABEL[s]})
+              </option>
+            ))}
+          </select>
+        </div>
+        {editing ? (
+          <input
+            autoFocus
+            className="aero-input !px-2 !py-0.5 text-xs"
+            value={msg}
+            maxLength={140}
+            onChange={(e) => setMsg(e.target.value)}
+            onBlur={() => {
+              setEditing(false)
+              update({ personal_message: msg })
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+          />
+        ) : (
+          <button
+            onClick={() => setEditing(true)}
+            className="block w-full truncate rounded px-0.5 text-left text-xs text-slate-500 italic hover:bg-white/70"
+          >
+            {me.personal_message || '<Escribe un mensaje personal>'}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
+  const { me, contacts, conversations, unread, openDirect } = useShell()
+  const searchParams = useSearchParams()
+  const openConv = searchParams.get('c')
+  const [query, setQuery] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [creatingGroup, setCreatingGroup] = useState(false)
+
+  // Personas = contactos ∪ interlocutores de chats 1:1.
+  const people = useMemo(() => {
+    const map = new Map<string, Profile>()
+    contacts.forEach((c) => map.set(c.id, c))
+    conversations
+      .filter((c) => c.type === 'direct')
+      .forEach((c) => c.members.forEach((m) => m.id !== me.id && !map.has(m.id) && map.set(m.id, m)))
+    const q = query.toLowerCase()
+    return [...map.values()]
+      .filter((p) => !q || p.display_name.toLowerCase().includes(q) || p.username.toLowerCase().includes(q))
+      .sort((a, b) => a.display_name.localeCompare(b.display_name))
+  }, [contacts, conversations, me.id, query])
+
+  const directByPerson = useMemo(() => {
+    const map = new Map<string, string>()
+    conversations
+      .filter((c) => c.type === 'direct')
+      .forEach((c) => c.members.forEach((m) => m.id !== me.id && map.set(m.id, c.id)))
+    return map
+  }, [conversations, me.id])
+
+  const groups = conversations.filter(
+    (c) => c.type === 'group' && (!query || (c.name ?? '').toLowerCase().includes(query.toLowerCase())),
+  )
+  const online = people.filter((p) => p.status !== 'offline')
+  const offline = people.filter((p) => p.status === 'offline')
+
+  return (
+    <>
+      <MeHeader />
+      <div className="flex items-center gap-2 px-4 pb-3">
+        <label className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-slate-400" />
+          <input
+            className="aero-input !py-1.5 !pl-8 text-sm"
+            placeholder="Buscar contactos o grupos"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <button className="aero-btn-ghost aero-btn !p-2" title="Añadir contacto" onClick={() => setAdding(true)}>
+          <UserPlus className="size-4" />
+        </button>
+        <button className="aero-btn-ghost aero-btn !p-2" title="Nuevo grupo" onClick={() => setCreatingGroup(true)}>
+          <Plus className="size-4" />
+        </button>
+      </div>
+      <div className="flex gap-1 px-4 pb-2 md:hidden">
+        {(['chats', 'groups'] as Tab[]).map((t) => (
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={cn('rounded-full px-3 py-1 text-xs', tab === t ? 'bg-aero-blue text-white' : 'bg-white/70 text-slate-600')}
+          >
+            {t === 'chats' ? 'Contactos' : 'Grupos'}
+          </button>
+        ))}
+      </div>
+      <div className="flex-1 overflow-y-auto px-2 pb-4">
+        {tab === 'chats' && (
+          <>
+            <Section title={`Disponibles (${online.length})`}>
+              {online.map((p) => (
+                <PersonRow
+                  key={p.id}
+                  p={p}
+                  active={!!openConv && directByPerson.get(p.id) === openConv}
+                  unread={unread.has(directByPerson.get(p.id) ?? '')}
+                  onClick={() => openDirect(p.id)}
+                />
+              ))}
+            </Section>
+            <Section title={`Desconectados (${offline.length})`}>
+              {offline.map((p) => (
+                <PersonRow
+                  key={p.id}
+                  p={p}
+                  active={!!openConv && directByPerson.get(p.id) === openConv}
+                  unread={unread.has(directByPerson.get(p.id) ?? '')}
+                  onClick={() => openDirect(p.id)}
+                />
+              ))}
+            </Section>
+          </>
+        )}
+        <Section title={`Grupos (${groups.length})`}>
+          {groups.map((g) => (
+            <Link
+              key={g.id}
+              href={`/app?c=${g.id}`}
+              className={cn(
+                'flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-white/80',
+                openConv === g.id && 'bg-white shadow-sm',
+              )}
+            >
+              <Avatar group size={30} />
+              <div className="min-w-0 flex-1">
+                <div className={cn('truncate text-sm', unread.has(g.id) && 'font-bold text-aero-blue')}>{g.name}</div>
+                <div className="truncate text-xs text-slate-500">{g.members.length} miembros</div>
+              </div>
+              {unread.has(g.id) && <span className="size-2 rounded-full bg-aero-blue" />}
+            </Link>
+          ))}
+        </Section>
+        {people.length === 0 && groups.length === 0 && (
+          <p className="px-3 py-6 text-center text-sm text-slate-500">
+            Aún no tienes contactos. Pulsa <UserPlus className="inline size-4" /> para añadir uno por usuario o correo.
+          </p>
+        )}
+      </div>
+      {adding && <AddContactDialog onClose={() => setAdding(false)} />}
+      {creatingGroup && <CreateGroupDialog onClose={() => setCreatingGroup(false)} />}
+    </>
+  )
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(true)
+  return (
+    <div className="mb-2">
+      <button
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center gap-1 px-2 py-1 text-xs font-semibold tracking-wide text-aero-blue-dark uppercase"
+      >
+        <span className={cn('transition-transform', open ? 'rotate-90' : '')}>▸</span> {title}
+      </button>
+      {open && <div className="flex flex-col">{children}</div>}
+    </div>
+  )
+}
+
+function PersonRow({ p, active, unread, onClick }: { p: Profile; active: boolean; unread: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className={cn('flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-white/80', active && 'bg-white shadow-sm')}
+    >
+      <Avatar url={p.avatar_url} size={30} status={p.status} />
+      <div className={cn('min-w-0 flex-1', p.status === 'offline' && 'opacity-60')}>
+        <div className={cn('truncate text-sm', unread && 'font-bold text-aero-blue')}>
+          {p.display_name}
+          {p.personal_message && <span className="ml-1.5 font-normal text-slate-500 italic">— {p.personal_message}</span>}
+        </div>
+      </div>
+      {unread && <span className="size-2 rounded-full bg-aero-blue" />}
+    </button>
+  )
+}
+
+export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div className="aero-glass w-full max-w-sm overflow-hidden !bg-white/90" onClick={(e) => e.stopPropagation()}>
+        <div className="aero-titlebar flex items-center justify-between px-4 py-2 text-sm">
+          {title}
+          <button onClick={onClose} aria-label="Cerrar">
+            <X className="size-4" />
+          </button>
+        </div>
+        <div className="p-4">{children}</div>
+      </div>
+    </div>
+  )
+}
+
+function AddContactDialog({ onClose }: { onClose: () => void }) {
+  const { me, refreshContacts } = useShell()
+  const supabase = useMemo(() => createClient(), [])
+  const [value, setValue] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    const v = value.trim().replace(/^@/, '')
+    let id: string | undefined
+    if (v.includes('@')) {
+      const { data } = await supabase.rpc('find_profile_by_email', { email_input: v })
+      id = (data as { id: string }[] | null)?.[0]?.id
+    } else {
+      const { data } = await supabase.from('profiles').select('id').ilike('username', v).maybeSingle()
+      id = data?.id
+    }
+    if (!id) setError('No encontramos a nadie con ese usuario o correo.')
+    else if (id === me.id) setError('Ese eres tú 🙂')
+    else {
+      const { error } = await supabase.from('contacts').upsert({ user_id: me.id, contact_id: id })
+      if (error) setError(error.message)
+      else {
+        await refreshContacts()
+        onClose()
+      }
+    }
+    setBusy(false)
+  }
+
+  return (
+    <Dialog title="Añadir un contacto" onClose={onClose}>
+      <form onSubmit={submit} className="flex flex-col gap-3 text-sm">
+        <label className="grid gap-1">
+          <span className="text-slate-600">Usuario o correo electrónico</span>
+          <input autoFocus className="aero-input" value={value} onChange={(e) => setValue(e.target.value)} placeholder="nubecita_92 o amigo@correo.com" required />
+        </label>
+        {error && <p className="text-red-600">{error}</p>}
+        <button className="aero-btn" disabled={busy}>
+          {busy ? 'Buscando…' : 'Añadir'}
+        </button>
+      </form>
+    </Dialog>
+  )
+}
+
+export function MemberPicker({
+  people,
+  selected,
+  setSelected,
+}: {
+  people: Profile[]
+  selected: Set<string>
+  setSelected: (s: Set<string>) => void
+}) {
+  if (people.length === 0) return <p className="text-slate-500">No hay contactos disponibles para añadir.</p>
+  return (
+    <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white/70">
+      {people.map((p) => (
+        <label key={p.id} className="flex cursor-pointer items-center gap-2 px-3 py-1.5 hover:bg-sky-50">
+          <input
+            type="checkbox"
+            checked={selected.has(p.id)}
+            onChange={(e) => {
+              const next = new Set(selected)
+              if (e.target.checked) next.add(p.id)
+              else next.delete(p.id)
+              setSelected(next)
+            }}
+          />
+          <Avatar url={p.avatar_url} size={22} status={p.status} />
+          <span className="truncate">{p.display_name}</span>
+        </label>
+      ))}
+    </div>
+  )
+}
+
+function CreateGroupDialog({ onClose }: { onClose: () => void }) {
+  const { me, contacts, refreshConversations } = useShell()
+  const supabase = useMemo(() => createClient(), [])
+  const router = useRouter()
+  const [name, setName] = useState('')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    const { data, error } = await supabase.rpc('create_group', { group_name: name.trim(), member_ids: [...selected] })
+    if (error || !data) {
+      setError(error?.message ?? 'No se pudo crear el grupo')
+      setBusy(false)
+      return
+    }
+    await supabase
+      .from('messages')
+      .insert({ conversation_id: data, sender_id: me.id, kind: 'system', body: `${me.display_name} creó el grupo «${name.trim()}»` })
+    await refreshConversations()
+    router.push(`/app?c=${data}`)
+    onClose()
+  }
+
+  return (
+    <Dialog title="Nuevo grupo" onClose={onClose}>
+      <form onSubmit={submit} className="flex flex-col gap-3 text-sm">
+        <label className="grid gap-1">
+          <span className="text-slate-600">Nombre del grupo</span>
+          <input autoFocus className="aero-input" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} />
+        </label>
+        <span className="text-slate-600">Miembros</span>
+        <MemberPicker people={contacts} selected={selected} setSelected={setSelected} />
+        {error && <p className="text-red-600">{error}</p>}
+        <button className="aero-btn" disabled={busy || !name.trim()}>
+          {busy ? 'Creando…' : 'Crear grupo'}
+        </button>
+      </form>
+    </Dialog>
+  )
+}

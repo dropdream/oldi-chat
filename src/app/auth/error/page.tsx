@@ -1,28 +1,23 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Suspense } from 'react'
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ error: string }> }) {
+async function ErrorDetail({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const params = await searchParams
-
   return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <div className="flex flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-medium text-lg tracking-normal">
-                Sorry, something went wrong.
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {params?.error ? (
-                <p className="text-sm text-muted-foreground">Code error: {params.error}</p>
-              ) : (
-                <p className="text-sm text-muted-foreground">An unspecified error occurred.</p>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+    <p className="text-sm text-slate-600">
+      {params?.error ? `Código de error: ${params.error}` : 'Ocurrió un error no especificado.'}
+    </p>
+  )
+}
+
+export default function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  return (
+    <main className="aero-sky flex min-h-svh w-full items-center justify-center p-6">
+      <div className="aero-glass w-full max-w-sm p-6">
+        <h1 className="mb-2 text-lg font-semibold">Lo sentimos, algo salió mal.</h1>
+        <Suspense>
+          <ErrorDetail searchParams={searchParams} />
+        </Suspense>
       </div>
-    </div>
+    </main>
   )
 }

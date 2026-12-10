@@ -1,0 +1,324 @@
+'use client'
+
+import { ArrowLeft, BellRing, MapPin, Send, UserPlus } from 'lucide-react'
+import Link from 'next/link'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+
+import { cn } from '@/lib/utils'
+import { createClient } from '@/lib/supabase/client'
+import { useChatScroll } from '@/hooks/use-chat-scroll'
+import { Avatar } from './avatar'
+import { Dialog, MemberPicker } from './messenger-shell'
+import { useShell } from './shell-context'
+import { STATUS_LABEL } from './status'
+import type { Message, Profile } from './types'
+
+type RealtimeChannel = ReturnType<ReturnType<typeof createClient>['channel']>
+
+// Ventana de conversación: historial persistido en public.messages + Realtime (postgres_changes),
+// zumbidos (kind='nudge') y "está escribiendo…" por broadcast.
+export function Conversation({ conversationId }: { conversationId: string }) {
+  const { me, conversations, contacts, markRead, refreshConversations } = useShell()
+  const supabase = useMemo(() => createClient(), [])
+  const conv = conversations.find((c) => c.id === conversationId)
+  const [messages, setMessages] = useState<Message[]>([])
+  const [loading, setLoading] = useState(true)
+  const [text, setText] = useState('')
+  const [shaking, setShaking] = useState(false)
+  const [typing, setTyping] = useState<Record<string, number>>({})
+  const [adding, setAdding] = useState(false)
+  const channelRef = useRef<RealtimeChannel | null>(null)
+  const lastTypingSent = useRef(0)
+  const lastNudge = useRef(0)
+  const { containerRef, scrollToBottom } = useChatScroll()
+
+  const membersById = useMemo(() => new Map((conv?.members ?? []).map((m) => [m.id, m])), [conv])
+  const other = conv?.type === 'direct' ? conv.members.find((m) => m.id !== me.id) : undefined
+
+  const shake = useCallback(() => {
+    setShaking(false)
+    requestAnimationFrame(() => setShaking(true))
+    setTimeout(() => setShaking(false), 1100)
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLoading(true)
+    setMessages([])
+    markRead(conversationId)
+    supabase
+      .from('messages')
+      .select('*')
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: false })
+      .limit(200)
+      .then(({ data }) => {
+        if (cancelled) return
+        setMessages(((data ?? []) as Message[]).reverse())
+        setLoading(false)
+      })
+
+    const channel = supabase
+      .channel(`conv:${conversationId}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversationId}` },
+        (payload) => {
+          const m = payload.new as Message
+          setMessages((cur) => (cur.some((x) => x.id === m.id) ? cur : [...cur, m]))
+          markRead(conversationId)
+          if (m.sender_id) setTyping((cur) => ({ ...cur, [m.sender_id!]: 0 }))
+          if (m.kind === 'nudge') shake()
+          if (m.kind === 'system') refreshConversations()
+        },
+      )
+      .on('broadcast', { event: 'typing' }, ({ payload }) => {
+        if (payload.user_id !== me.id) setTyping((cur) => ({ ...cur, [payload.user_id]: Date.now() }))
+      })
+      .subscribe()
+    channelRef.current = channel
+    return () => {
+      cancelled = true
+      supabase.removeChannel(channel)
+      channelRef.current = null
+    }
+  }, [supabase, conversationId, me.id, markRead, shake, refreshConversations])
+
+  useEffect(() => {
+    scrollToBottom()
+  }, [messages, scrollToBottom])
+
+  // Limpia indicadores de escritura viejos.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+  const typingNames = Object.entries(typing)
+    .filter(([, ts]) => now - ts < 3500)
+    .map(([id]) => membersById.get(id)?.display_name ?? 'Alguien')
+
+  const insert = async (body: string, kind: Message['kind']) => {
+    const { data, error } = await supabase
+      .from('messages')
+      .insert({ conversation_id: conversationId, sender_id: me.id, body, kind })
+      .select()
+      .single()
+    if (!error && data) setMessages((cur) => (cur.some((x) => x.id === data.id) ? cur : [...cur, data as Message]))
+    return error
+  }
+
+  const send = async (e?: React.FormEvent) => {
+    e?.preventDefault()
+    const body = text.trim()
+    if (!body) return
+    setText('')
+    const error = await insert(body, 'text')
+    if (error) setText(body)
+  }
+
+  const nudge = async () => {
+    if (Date.now() - lastNudge.current < 4000) return
+    lastNudge.current = Date.now()
+    shake()
+    await insert(`${me.display_name} ha enviado un zumbido.`, 'nudge')
+  }
+
+  const onType = (v: string) => {
+    setText(v)
+    if (Date.now() - lastTypingSent.current > 1500 && channelRef.current) {
+      lastTypingSent.current = Date.now()
+      channelRef.current.send({ type: 'broadcast', event: 'typing', payload: { user_id: me.id } })
+    }
+  }
+
+  const title = conv?.type === 'group' ? conv.name || 'Grupo' : (other?.display_name ?? 'Conversación')
+
+  return (
+    <div className={cn('flex h-full min-h-0 flex-1 flex-col p-0 md:p-4', shaking && 'aero-shake')}>
+      <div className="aero-glass flex min-h-0 flex-1 flex-col overflow-hidden !rounded-none md:!rounded-2xl">
+        {/* Barra de título */}
+        <header className="aero-titlebar flex items-center gap-3 px-3 py-2.5">
+          <Link href="/app" className="md:hidden" aria-label="Volver">
+            <ArrowLeft className="size-5" />
+          </Link>
+          <Avatar url={other?.avatar_url} group={conv?.type === 'group'} size={36} status={other?.status} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-semibold">{title}</div>
+            <div className="truncate text-xs font-normal text-white/80">
+              {conv?.type === 'group'
+                ? conv.members.map((m) => m.display_name).join(', ')
+                : other
+                  ? `${STATUS_LABEL[other.status]}${other.personal_message ? ` — ${other.personal_message}` : ''}`
+                  : ''}
+            </div>
+          </div>
+          {conv?.place_id && (
+            <Link href="/app/places" title="Ver lugar" className="rounded-lg p-1.5 hover:bg-white/15">
+              <MapPin className="size-4" />
+            </Link>
+          )}
+          {conv?.type === 'group' && (
+            <button onClick={() => setAdding(true)} title="Añadir miembros" className="rounded-lg p-1.5 hover:bg-white/15">
+              <UserPlus className="size-4" />
+            </button>
+          )}
+        </header>
+
+        {/* Mensajes */}
+        <div ref={containerRef} className="min-h-0 flex-1 space-y-1 overflow-y-auto bg-white/40 px-3 py-4 md:px-5">
+          {loading && <p className="text-center text-sm text-slate-500">Cargando…</p>}
+          {!loading && messages.length === 0 && (
+            <p className="py-10 text-center text-sm text-slate-500">Aún no hay mensajes. ¡Saluda! 👋</p>
+          )}
+          {messages.map((m, i) => (
+            <MessageRow
+              key={m.id}
+              m={m}
+              prev={messages[i - 1]}
+              mine={m.sender_id === me.id}
+              sender={m.sender_id ? membersById.get(m.sender_id) : undefined}
+              showSender={conv?.type === 'group'}
+            />
+          ))}
+        </div>
+
+        <div className="h-5 px-4 text-xs text-slate-500 italic">
+          {typingNames.length > 0 && `${typingNames.join(', ')} está escribiendo…`}
+        </div>
+
+        {/* Caja de texto */}
+        <form onSubmit={send} className="flex items-end gap-2 border-t border-white/70 bg-white/70 p-3">
+          <button
+            type="button"
+            onClick={nudge}
+            title="Enviar un zumbido"
+            className="aero-btn aero-btn-ghost !px-3"
+          >
+            <BellRing className="size-4" />
+            <span className="hidden sm:inline">Zumbido</span>
+          </button>
+          <textarea
+            rows={1}
+            className="aero-input max-h-32 min-h-[40px] flex-1 resize-none"
+            placeholder="Escribe un mensaje…"
+            value={text}
+            onChange={(e) => onType(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                send()
+              }
+            }}
+          />
+          <button type="submit" className="aero-btn !px-3" disabled={!text.trim()} aria-label="Enviar">
+            <Send className="size-4" />
+          </button>
+        </form>
+      </div>
+      {adding && conv && (
+        <AddMembersDialog
+          conversationId={conversationId}
+          candidates={contacts.filter((c) => !membersById.has(c.id))}
+          onClose={() => setAdding(false)}
+          onAdded={async (added) => {
+            await insert(`${me.display_name} añadió a ${added.map((p) => p.display_name).join(', ')}`, 'system')
+            refreshConversations()
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function MessageRow({
+  m,
+  prev,
+  mine,
+  sender,
+  showSender,
+}: {
+  m: Message
+  prev?: Message
+  mine: boolean
+  sender?: Profile
+  showSender: boolean
+}) {
+  const time = new Date(m.created_at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
+  if (m.kind === 'system') {
+    return <p className="py-2 text-center text-xs text-slate-500 italic">{m.body}</p>
+  }
+  if (m.kind === 'nudge') {
+    return (
+      <p className="flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-aero-blue">
+        <BellRing className="size-3.5" /> {m.body} <span className="text-slate-400">{time}</span>
+      </p>
+    )
+  }
+  const grouped = prev && prev.sender_id === m.sender_id && prev.kind === 'text'
+  return (
+    <div className={cn('flex gap-2', mine ? 'justify-end' : 'justify-start', !grouped && 'mt-3')}>
+      {!mine && (
+        <div className="w-7 shrink-0">{!grouped && <Avatar url={sender?.avatar_url} size={24} />}</div>
+      )}
+      <div className={cn('flex max-w-[75%] flex-col', mine && 'items-end')}>
+        {!grouped && (
+          <span className="mb-0.5 px-1 text-[11px] text-slate-500">
+            {!mine && showSender && <b className="mr-1 font-semibold text-slate-700">{sender?.display_name ?? 'Alguien'}</b>}
+            {time}
+          </span>
+        )}
+        <div
+          className={cn(
+            'rounded-2xl px-3.5 py-2 text-sm break-words whitespace-pre-wrap shadow-sm',
+            mine ? 'rounded-br-md bg-aero-blue text-white' : 'rounded-bl-md border border-white bg-white text-aero-text',
+          )}
+        >
+          {m.body}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function AddMembersDialog({
+  conversationId,
+  candidates,
+  onClose,
+  onAdded,
+}: {
+  conversationId: string
+  candidates: Profile[]
+  onClose: () => void
+  onAdded: (added: Profile[]) => Promise<void>
+}) {
+  const supabase = useMemo(() => createClient(), [])
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async () => {
+    setBusy(true)
+    const { error } = await supabase.rpc('add_group_members', { conv: conversationId, member_ids: [...selected] })
+    if (error) {
+      setError(error.message)
+      setBusy(false)
+      return
+    }
+    await onAdded(candidates.filter((c) => selected.has(c.id)))
+    onClose()
+  }
+
+  return (
+    <Dialog title="Añadir miembros" onClose={onClose}>
+      <div className="flex flex-col gap-3 text-sm">
+        <MemberPicker people={candidates} selected={selected} setSelected={setSelected} />
+        {error && <p className="text-red-600">{error}</p>}
+        <button className="aero-btn" disabled={busy || selected.size === 0} onClick={submit}>
+          {busy ? 'Añadiendo…' : 'Añadir'}
+        </button>
+      </div>
+    </Dialog>
+  )
+}

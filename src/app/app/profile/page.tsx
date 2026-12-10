@@ -12,6 +12,8 @@ import { useShell } from '@/components/oldi/shell-context'
 import { ProfileWall } from '@/components/wall/ProfileWall'
 import { STATUSES, STATUS_LABEL, type Status } from '@/components/oldi/status'
 
+const ANON_DOMAIN = '@anon.oldichat.app'
+
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="aero-glass overflow-hidden">
@@ -48,8 +50,10 @@ export default function ProfilePage() {
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
-      setCurrentEmail(data.user?.email ?? '')
-      setEmail(data.user?.email ?? '')
+      const mail = data.user?.email ?? ''
+      setCurrentEmail(mail)
+      // Cuentas sin correo usan un correo interno (<usuario>@anon.oldichat.app): no se muestra.
+      setEmail(mail.endsWith(ANON_DOMAIN) ? '' : mail)
     })
   }, [supabase])
 
@@ -168,7 +172,18 @@ export default function ProfilePage() {
         <Card title="Cuenta">
           <form onSubmit={saveAccount} className="flex flex-col gap-3">
             <Field label="Correo electrónico">
-              <input className="aero-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              {currentEmail.endsWith(ANON_DOMAIN) && (
+                <span className="text-xs text-slate-500">
+                  <b className="text-aero-blue-dark">Sin correo.</b> Puedes agregar uno para recuperar tu cuenta e iniciar sesión con él.
+                </span>
+              )}
+              <input
+                className="aero-input"
+                type="email"
+                placeholder={currentEmail.endsWith(ANON_DOMAIN) ? 'Agregar un correo (opcional)' : 'tu@correo.com'}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </Field>
             <Field label="Nueva contraseña">
               <input

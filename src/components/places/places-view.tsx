@@ -2,11 +2,12 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, List, LocateFixed, RefreshCw } from "lucide-react";
+import { CalendarDays, List, LocateFixed, RefreshCw, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import {
   FILTERS, SANTIAGO, categoryEmoji, categoryLabel, formatDistance, formatWhen, groupOf, type FilterKey,
 } from "./categories";
+import PeopleNearby from "./people-nearby";
 import PlaceDetail from "./place-detail";
 import type { Bounds, LatLon, Place, PlaceEvent } from "./types";
 import "./places.css";
@@ -40,7 +41,7 @@ export default function PlacesView() {
   const [filter, setFilter] = useState<FilterKey>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [flyTo, setFlyTo] = useState<LatLon | null>(null);
-  const [tab, setTab] = useState<"places" | "events">("places");
+  const [tab, setTab] = useState<"places" | "events" | "people">("places");
   const [events, setEvents] = useState<PlaceEvent[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
@@ -176,16 +177,17 @@ export default function PlacesView() {
           ${listOpen ? "" : "max-md:hidden"}`}
       >
         <div className="space-y-3 border-b border-[var(--pl-line)] p-3">
-          <div className="flex items-center justify-between">
-            <h1 className="text-lg font-extrabold tracking-tight text-[var(--pl-primary-dark)]">Lugares</h1>
-            <div className="flex gap-1">
-              <button className="pl-chip" data-active={tab === "places"} onClick={() => setTab("places")}>
-                <List size={14} /> Lugares
-              </button>
-              <button className="pl-chip" data-active={tab === "events"} onClick={() => { setTab("events"); loadEvents(); }}>
-                <CalendarDays size={14} /> Eventos
-              </button>
-            </div>
+          <h1 className="text-lg font-extrabold tracking-tight text-[var(--pl-primary-dark)]">Lugares</h1>
+          <div className="flex flex-wrap gap-1">
+            <button className="pl-chip" data-active={tab === "places"} onClick={() => setTab("places")}>
+              <List size={14} /> Lugares
+            </button>
+            <button className="pl-chip" data-active={tab === "events"} onClick={() => { setTab("events"); loadEvents(); }}>
+              <CalendarDays size={14} /> Eventos
+            </button>
+            <button className="pl-chip" data-active={tab === "people"} onClick={() => setTab("people")}>
+              <Users size={14} /> Personas cerca
+            </button>
           </div>
           {tab === "places" && (
             <>
@@ -208,8 +210,10 @@ export default function PlacesView() {
         </div>
 
         <div className="pl-scroll flex-1 overflow-y-auto p-2">
-          {loading && visible.length === 0 && <p className="p-3 text-sm text-[var(--pl-muted)]">Buscando lugares cerca…</p>}
-          {tab === "places" ? (
+          {tab !== "people" && loading && visible.length === 0 && <p className="p-3 text-sm text-[var(--pl-muted)]">Buscando lugares cerca…</p>}
+          {tab === "people" ? (
+            <PeopleNearby me={me} userId={userId} />
+          ) : tab === "places" ? (
             <>
               {!loading && visible.length === 0 && (
                 <p className="p-3 text-sm text-[var(--pl-muted)]">No hay lugares con este filtro.</p>

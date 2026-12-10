@@ -11,6 +11,7 @@ type ShellState = {
   setMe: (p: Profile) => void
   contacts: Profile[]
   conversations: ConversationSummary[]
+  conversationsLoaded: boolean
   unread: Set<string>
   markRead: (conversationId: string) => void
   refreshContacts: () => Promise<void>
@@ -43,6 +44,7 @@ export function ShellProvider({ initialMe, children }: { initialMe: Profile; chi
   const [me, setMe] = useState(initialMe)
   const [contacts, setContacts] = useState<Profile[]>([])
   const [conversations, setConversations] = useState<ConversationSummary[]>([])
+  const [conversationsLoaded, setConversationsLoaded] = useState(false)
   const [unread, setUnread] = useState<Set<string>>(new Set())
 
   const refreshContacts = useCallback(async () => {
@@ -72,6 +74,7 @@ export function ShellProvider({ initialMe, children }: { initialMe: Profile; chi
       }))
       .sort((a, b) => b.last_message_at.localeCompare(a.last_message_at))
     setConversations(list)
+    setConversationsLoaded(true)
   }, [supabase, me.id])
 
   useEffect(() => {
@@ -141,15 +144,15 @@ export function ShellProvider({ initialMe, children }: { initialMe: Profile; chi
     async (otherId: string) => {
       const { data, error } = await supabase.rpc('get_or_create_direct', { other: otherId })
       if (error || !data) return
+      await refreshConversations()
       router.push(`/app?c=${data}`)
-      refreshConversations()
     },
     [supabase, router, refreshConversations],
   )
 
   return (
     <ShellContext.Provider
-      value={{ me, setMe, contacts, conversations, unread, markRead, refreshContacts, refreshConversations, openDirect }}
+      value={{ me, setMe, contacts, conversations, conversationsLoaded, unread, markRead, refreshContacts, refreshConversations, openDirect }}
     >
       {children}
     </ShellContext.Provider>

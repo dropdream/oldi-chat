@@ -44,9 +44,15 @@ type RealtimeChannel = ReturnType<ReturnType<typeof createClient>['channel']>
 // Ventana de conversación: historial persistido en public.messages + Realtime (postgres_changes),
 // zumbidos (kind='nudge') y "está escribiendo…" por broadcast.
 export function Conversation({ conversationId }: { conversationId: string }) {
-  const { me, conversations, contacts, markRead, refreshConversations } = useShell()
+  const { me, conversations, conversationsLoaded, contacts, markRead, refreshConversations } = useShell()
   const supabase = useMemo(() => createClient(), [])
   const conv = conversations.find((c) => c.id === conversationId)
+  // Conversación aún no presente en la lista (p. ej. recién creada o unida desde Lugares): refresca una vez.
+  const [checkedId, setCheckedId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!conversationsLoaded || conv || checkedId === conversationId) return
+    refreshConversations().then(() => setCheckedId(conversationId))
+  }, [conversationsLoaded, conv, checkedId, conversationId, refreshConversations])
   const [messages, setMessages] = useState<Message[]>([])
   const [loading, setLoading] = useState(true)
   const [text, setText] = useState('')
@@ -198,6 +204,18 @@ export function Conversation({ conversationId }: { conversationId: string }) {
       lastTypingSent.current = Date.now()
       channelRef.current.send({ type: 'broadcast', event: 'typing', payload: { user_id: me.id } })
     }
+  }
+
+  if (conversationsLoaded && !conv && checkedId === conversationId) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-slate-500">
+        <BuddyLogo size={64} />
+        <p className="font-semibold text-aero-blue-dark">Esta conversación no existe o no tienes acceso.</p>
+        <Link href="/app" className="aero-btn">
+          Volver a tus chats
+        </Link>
+      </div>
+    )
   }
 
   const title = conv?.type === 'group' ? conv.name || 'Grupo' : (other?.display_name ?? 'Conversación')

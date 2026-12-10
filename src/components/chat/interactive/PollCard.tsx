@@ -39,7 +39,7 @@ export function PollCard({ pollId, meId, members }: { pollId: string; meId: stri
   const [draft, setDraft] = useState<Set<string> | null>(null) // selección local en encuestas múltiples
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [, tick] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const load = useCallback(async () => {
@@ -77,7 +77,7 @@ export function PollCard({ pollId, meId, members }: { pollId: string; meId: stri
     })
     // Respaldo por si Realtime se pierde un evento (y para que "cierra a las…" se actualice).
     const iv = setInterval(() => {
-      tick((n) => n + 1)
+      setNow(Date.now())
     }, 15000)
     return () => {
       cancelled = true
@@ -97,7 +97,7 @@ export function PollCard({ pollId, meId, members }: { pollId: string; meId: stri
 
   if (!poll) return <div className="ix-card"><div className="ix-body ix-meta">Cargando encuesta…</div></div>
 
-  const expired = !!poll.closes_at && new Date(poll.closes_at).getTime() <= Date.now()
+  const expired = !!poll.closes_at && new Date(poll.closes_at).getTime() <= now
   const isClosed = poll.closed || expired
   const total = voters.size
   const selection = draft ?? myVotes

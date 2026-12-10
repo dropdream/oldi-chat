@@ -9,6 +9,8 @@ import { createClient } from '@/lib/supabase/client'
 import { useChatScroll } from '@/hooks/use-chat-scroll'
 import { AttachButton, MediaComposer, type SendMedia } from '@/components/chat/media/MediaComposer'
 import { MediaMessage } from '@/components/chat/media/MediaMessage'
+import { InteractiveMenu } from '@/components/chat/interactive/InteractiveMenu'
+import { InteractiveMessage } from '@/components/chat/interactive/InteractiveMessage'
 import { AudioMessage } from '@/components/chat/media/AudioMessage'
 import { VoiceRecorder } from '@/components/chat/media/VoiceRecorder'
 import type { Attachment } from '@/lib/media/types'
@@ -238,6 +240,8 @@ export function Conversation({ conversationId }: { conversationId: string }) {
               mine={m.sender_id === me.id}
               sender={m.sender_id ? membersById.get(m.sender_id) : undefined}
               showSender={conv?.type === 'group'}
+              meId={me.id}
+              members={membersById}
             />
           ))}
         </div>
@@ -258,6 +262,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
             <span className="hidden sm:inline">Zumbido</span>
           </button>
           <EmojiPopover onEmoji={insertEmoji} onSticker={(cp) => insert(cp, 'sticker')} />
+          {conv?.type === 'group' && <InteractiveMenu conversationId={conversationId} />}
           <AttachButton onFiles={(files) => setPendingFiles((cur) => [...cur, ...files])} />
           <VoiceRecorder conversationId={conversationId} onSend={sendMedia} onRecordingChange={setRecording} />
           {!recording && (
@@ -320,12 +325,16 @@ function MessageRow({
   mine,
   sender,
   showSender,
+  meId,
+  members,
 }: {
   m: Message
   prev?: Message
   mine: boolean
   sender?: Profile
   showSender: boolean
+  meId: string
+  members: Map<string, Profile>
 }) {
   const time = new Date(m.created_at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
   if (m.kind === 'system') {
@@ -336,6 +345,19 @@ function MessageRow({
       <p className="flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-aero-blue">
         <BellRing className="size-3.5" /> {m.body} <span className="text-slate-400">{time}</span>
       </p>
+    )
+  }
+  if (m.kind === 'poll' || m.kind === 'raffle') {
+    return (
+      <div className={cn('mt-3 flex', mine ? 'justify-end' : 'justify-start')}>
+        <div className="flex max-w-full flex-col gap-0.5">
+          <span className="px-1 text-[11px] text-slate-500">
+            {!mine && <b className="mr-1 font-semibold text-slate-700">{sender?.display_name ?? 'Alguien'}</b>}
+            {time}
+          </span>
+          <InteractiveMessage kind={m.kind} attachment={m.attachment} meId={meId} members={members} />
+        </div>
+      </div>
     )
   }
   const grouped = prev && prev.sender_id === m.sender_id && (prev.kind === 'text' || prev.kind === 'sticker')

@@ -33,3 +33,11 @@
 .link:hover { text-decoration: underline; }
 .muted { margin: 0; text-align: center; color: #64748b; }
 .error { margin: 0; color: #dc2626; font-size: .85rem; }
+
+.back { align-self: flex-start; color: #0a3d91; font-size: .85rem; font-weight: 600; text-decoration: none; }
+.back:hover { text-decoration: underline; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: #e8f1ff; width: 100%; }
+.seg button { height: 36px; border: 0; border-radius: 9px; background: transparent; color: #475569; font-size: .875rem; font-weight: 500; cursor: pointer; }
+.seg button[aria-selected="true"] { background: #fff; color: #0a3d91; font-weight: 600; box-shadow: 0 1px 2px rgba(10,61,145,.12), 0 2px 8px rgba(10,61,145,.08); }
+.seg button:focus-visible { outline: 2px solid #0b5fff; outline-offset: 2px; }
+.btn { background: linear-gradient(180deg, #2f7bff, #0b5fff); min-height: 48px; border-radius: 14px; }

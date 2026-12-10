@@ -72,11 +72,10 @@ export function SignUpForm() {
 
   return (
     <form onSubmit={handleSignUp} className={styles.form}>
-      <div className={styles.row}>
-        <button type="button" className={noEmail ? `${styles.btn} ${styles.btnSky}` : styles.link}
-          onClick={() => setNoEmail(true)}>Sin correo</button>
-        <button type="button" className={!noEmail ? `${styles.btn} ${styles.btnSky}` : styles.link}
-          onClick={() => setNoEmail(false)}>Con correo</button>
+      <Link href="/" className={styles.back}>← Volver al inicio</Link>
+      <div className={styles.seg} role="tablist" aria-label="Tipo de registro">
+        <button type="button" role="tab" aria-selected={noEmail} onClick={() => setNoEmail(true)}>Sin correo</button>
+        <button type="button" role="tab" aria-selected={!noEmail} onClick={() => setNoEmail(false)}>Con correo</button>
       </div>
       <label className={styles.field}>
         <span className={styles.label}>Nombre de usuario</span>
@@ -113,7 +112,7 @@ export function SignUpForm() {
         </label>
       )}
       {error && <p className={styles.error}>{error}</p>}
-      <button type="submit" className={`${styles.btn} ${styles.btnSky}`} disabled={isLoading}>
+      <button type="submit" className={styles.btn} disabled={isLoading}>
         {isLoading ? 'Creando cuenta…' : 'Crear cuenta'}
       </button>
       <p className={styles.muted}>

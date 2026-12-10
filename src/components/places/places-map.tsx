@@ -20,8 +20,8 @@ function placeIcon(p: Place, active: boolean) {
   return L.divIcon({
     className: cls,
     html: `<div class="pl-marker-bubble"><span>${categoryEmoji(p.category)}</span></div>`,
-    iconSize: [36, 36],
-    iconAnchor: [8, 36],
+    iconSize: [30, 30],
+    iconAnchor: [6, 30],
   });
 }
 
@@ -58,9 +58,14 @@ export default function PlacesMap({
   onSelect: (id: string) => void;
   onMoved: (c: LatLon) => void;
 }) {
+  const shown = useMemo(() => {
+    const top = places.slice(0, 250);
+    const sel = places.find((p) => p.id === selectedId);
+    return sel && !top.includes(sel) ? [...top, sel] : top;
+  }, [places, selectedId]);
   const icons = useMemo(
-    () => new Map(places.map((p) => [p.id + (p.id === selectedId ? "|a" : ""), placeIcon(p, p.id === selectedId)])),
-    [places, selectedId],
+    () => new Map(shown.map((p) => [p.id + (p.id === selectedId ? "|a" : ""), placeIcon(p, p.id === selectedId)])),
+    [shown, selectedId],
   );
   return (
     <MapContainer center={[center.lat, center.lon]} zoom={15} zoomControl={false} className="h-full w-full">
@@ -70,7 +75,7 @@ export default function PlacesMap({
       />
       <Controller center={center} flyTo={flyTo} onMoved={onMoved} />
       {me && <Marker position={[me.lat, me.lon]} icon={meIcon} zIndexOffset={1000} keyboard={false} />}
-      {places.map((p) => {
+      {shown.map((p) => {
         const active = p.id === selectedId;
         return (
           <Marker

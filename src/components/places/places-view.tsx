@@ -123,7 +123,7 @@ export default function PlacesView() {
   };
 
   return (
-    <div className="pl-root relative h-full min-h-[100dvh] w-full overflow-hidden bg-[var(--pl-bg)] md:min-h-0">
+    <div className="pl-root relative h-full min-h-[100dvh] w-full overflow-hidden bg-[var(--pl-bg)]">
       {/* Mapa */}
       <div className="absolute inset-0">
         <PlacesMap

@@ -19,7 +19,7 @@ function PollCard({ postId }: { postId: string }) {
   const load = useCallback(async () => {
     const { data } = await supabase
       .from('polls')
-      .select('id, question, multiple, closed, options:poll_options(id, label, position)')
+      .select('id, question, multiple, closed, options:poll_options!poll_options_poll_id_fkey(id, label, position)')
       .eq('post_id', postId)
       .maybeSingle()
     if (!data) return

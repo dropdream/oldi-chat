@@ -12,7 +12,7 @@ import { Avatar } from './avatar'
 import { BuddyLogo } from './buddy-logo'
 import MobileQR from '@/components/pwa/MobileQR'
 import { useShell } from './shell-context'
-import { STATUSES, STATUS_LABEL, type Status } from './status'
+import { STATUS_LABEL, type Status } from './status'
 import type { ConversationSummary, Profile } from './types'
 
 type Tab = 'chats' | 'groups'
@@ -165,18 +165,7 @@ function MeHeader() {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <span className="truncate font-semibold">{me.display_name}</span>
-          <select
-            aria-label="Estado"
-            className="rounded-md bg-transparent text-xs text-slate-500 outline-none hover:bg-white/80"
-            value={me.status}
-            onChange={(e) => update({ status: e.target.value as Status })}
-          >
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                ({STATUS_LABEL[s]})
-              </option>
-            ))}
-          </select>
+          <StatusMenu status={me.status} onChange={(status) => update({ status })} />
         </div>
         {editing ? (
           <input
@@ -200,6 +189,67 @@ function MeHeader() {
           </button>
         )}
       </div>
+    </div>
+  )
+}
+
+const MENU_LABEL: Record<Status, string> = {
+  online: 'Disponible',
+  busy: 'Ocupado',
+  away: 'Ausente',
+  offline: 'Aparecer desconectado',
+}
+const MENU_ORDER: Status[] = ['online', 'busy', 'away', 'offline']
+
+// Selector de estado como menú con puntos de color (estilo WLM).
+function StatusMenu({ status, onChange }: { status: Status; onChange: (s: Status) => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Estado: ${STATUS_LABEL[status]}`}
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs text-slate-500 hover:bg-white/80"
+      >
+        <span className={`status-dot status-${status}`} />
+        {STATUS_LABEL[status]}
+        <span aria-hidden className="text-[10px]">▾</span>
+      </button>
+      {open && (
+        <div role="menu" className="absolute top-full left-0 z-40 mt-1 w-52 overflow-hidden rounded-xl border border-white bg-white/95 py-1 shadow-[0_12px_32px_-8px_rgba(10,61,145,0.3)] backdrop-blur-xl">
+          {MENU_ORDER.map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="menuitemradio"
+              aria-checked={s === status}
+              onClick={() => {
+                onChange(s)
+                setOpen(false)
+              }}
+              className={cn('flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-sky-50', s === status && 'font-semibold text-aero-blue')}
+            >
+              <span className={`status-dot status-${s}`} />
+              {MENU_LABEL[s]}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

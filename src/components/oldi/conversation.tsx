@@ -8,6 +8,9 @@ import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { useChatScroll } from '@/hooks/use-chat-scroll'
 import { Avatar } from './avatar'
+import { EmojiPopover } from './emoji-popover'
+import { RichText, isBigEmoji } from './rich-text'
+import { fluentUrl } from '@/lib/emoji'
 import { Dialog, MemberPicker } from './messenger-shell'
 import { useShell } from './shell-context'
 import { STATUS_LABEL } from './status'
@@ -30,6 +33,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   const channelRef = useRef<RealtimeChannel | null>(null)
   const lastTypingSent = useRef(0)
   const lastNudge = useRef(0)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const { containerRef, scrollToBottom } = useChatScroll()
 
   const membersById = useMemo(() => new Map((conv?.members ?? []).map((m) => [m.id, m])), [conv])
@@ -125,6 +129,18 @@ export function Conversation({ conversationId }: { conversationId: string }) {
     await insert(`${me.display_name} ha enviado un zumbido.`, 'nudge')
   }
 
+  const insertEmoji = (emoji: string) => {
+    const el = inputRef.current
+    const start = el?.selectionStart ?? text.length
+    const end = el?.selectionEnd ?? text.length
+    const next = text.slice(0, start) + emoji + text.slice(end)
+    setText(next)
+    requestAnimationFrame(() => {
+      el?.focus()
+      el?.setSelectionRange(start + emoji.length, start + emoji.length)
+    })
+  }
+
   const onType = (v: string) => {
     setText(v)
     if (Date.now() - lastTypingSent.current > 1500 && channelRef.current) {
@@ -199,7 +215,9 @@ export function Conversation({ conversationId }: { conversationId: string }) {
             <BellRing className="size-4" />
             <span className="hidden sm:inline">Zumbido</span>
           </button>
+          <EmojiPopover onEmoji={insertEmoji} onSticker={(cp) => insert(cp, 'sticker')} />
           <textarea
+            ref={inputRef}
             rows={1}
             className="aero-input max-h-32 min-h-[40px] flex-1 resize-none"
             placeholder="Escribe un mensaje…"
@@ -256,7 +274,8 @@ function MessageRow({
       </p>
     )
   }
-  const grouped = prev && prev.sender_id === m.sender_id && prev.kind === 'text'
+  const grouped = prev && prev.sender_id === m.sender_id && (prev.kind === 'text' || prev.kind === 'sticker')
+  const big = m.kind === 'text' && isBigEmoji(m.body)
   return (
     <div className={cn('flex gap-2', mine ? 'justify-end' : 'justify-start', !grouped && 'mt-3')}>
       {!mine && (
@@ -269,14 +288,23 @@ function MessageRow({
             {time}
           </span>
         )}
-        <div
-          className={cn(
-            'rounded-2xl px-3.5 py-2 text-sm break-words whitespace-pre-wrap shadow-sm',
-            mine ? 'rounded-br-md bg-aero-blue text-white' : 'rounded-bl-md border border-white bg-white text-aero-text',
-          )}
-        >
-          {m.body}
-        </div>
+        {m.kind === 'sticker' ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={fluentUrl(m.body, true)} alt="Sticker" loading="lazy" className="size-28 drop-shadow-md" />
+        ) : big ? (
+          <div className="py-0.5">
+            <RichText body={m.body} />
+          </div>
+        ) : (
+          <div
+            className={cn(
+              'rounded-2xl px-3.5 py-2 text-sm break-words whitespace-pre-wrap shadow-sm',
+              mine ? 'rounded-br-md bg-aero-blue text-white' : 'rounded-bl-md border border-white bg-white text-aero-text',
+            )}
+          >
+            <RichText body={m.body} />
+          </div>
+        )}
       </div>
     </div>
   )

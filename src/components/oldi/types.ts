@@ -23,7 +23,7 @@ export type Message = {
   conversation_id: string
   sender_id: string | null
   body: string
-  kind: 'text' | 'nudge' | 'system'
+  kind: 'text' | 'nudge' | 'system' | 'sticker'
   created_at: string
 }
 

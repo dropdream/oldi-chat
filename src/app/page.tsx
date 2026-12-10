@@ -13,8 +13,8 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "
 const bento = [
   ["chat", "💬", "Chat en tiempo real", "Mensajes 1:1 y grupos que llegan al instante, con indicador de escritura."],
   ["nudge", "⚡", "Zumbidos", "Sacude la ventana de tu amigo para llamar su atención."],
-  ["map", "📍", "Lugares cercanos", "Mapa con cafés, restaurantes y eventos, cada uno con su chat."],
   ["wall", "#️⃣", "Muro con hashtags", "Publica, comparte y sigue lo que pasa con #hashtags."],
+  ["map", "📍", "Lugares cercanos", "Mapa con cafés, restaurantes y eventos, cada uno con su chat."],
   ["poll", "📊", "Encuestas y sorteos", "Decide el plan del grupo en segundos."],
   ["voice", "🎙️", "Notas de voz", "Cuando escribir no basta, mándalo en audio."],
   ["files", "📎", "Adjuntos", "Fotos y archivos directo en la conversación."],

@@ -73,7 +73,7 @@ export default function Home() {
               <div className={styles.cta}>
                 <Link href="/signup" className={styles.btnWhite}>Crear cuenta gratis</Link>
                 <Link href="/login" className={styles.btnGhost}>Iniciar sesión</Link>
-                <InstallButton className={styles.btnGhost} />
+                <div className={styles.ctaTertiary}><InstallButton className={styles.btnLink} /></div>
               </div>
               <p className={styles.heroNote}>Gratis · Sin descargas · Funciona en móvil y escritorio</p>
             </div>
@@ -211,7 +211,7 @@ export default function Home() {
             <div className={styles.cta}>
               <Link href="/signup" className={styles.btnWhite}>Crear cuenta</Link>
               <Link href="/login" className={styles.btnGhost}>Iniciar sesión</Link>
-              <InstallButton className={styles.btnGhost} />
+              <div className={styles.ctaTertiary}><InstallButton className={styles.btnLink} /></div>
             </div>
           </div>
         </div>

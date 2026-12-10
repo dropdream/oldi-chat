@@ -24,7 +24,10 @@ export function LoginForm() {
     setIsLoading(true)
     setError(null)
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.includes('@') ? email.trim() : `${email.trim().toLowerCase()}@anon.oldichat.app`,
+        password,
+      })
       if (error) throw error
       await supabase.from('profiles').update({ status }).eq('id', data.user.id)
       const next = new URLSearchParams(window.location.search).get('next')
@@ -40,8 +43,8 @@ export function LoginForm() {
   return (
     <form onSubmit={handleLogin} className={styles.form}>
       <label className={styles.field}>
-        <span className={styles.label}>Correo electrónico</span>
-        <input className={styles.input} type="email" placeholder="tu@correo.com" required
+        <span className={styles.label}>Correo o usuario</span>
+        <input className={styles.input} type="text" autoCapitalize="none" placeholder="tu@correo.com o tu_usuario" required
           value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
       <label className={styles.field}>

@@ -9,7 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useChatScroll } from '@/hooks/use-chat-scroll'
 import { AttachButton, MediaComposer, type SendMedia } from '@/components/chat/media/MediaComposer'
 import { MediaMessage } from '@/components/chat/media/MediaMessage'
-import { InteractiveMenu } from '@/components/chat/interactive/InteractiveMenu'
+import { InteractiveButtons } from '@/components/chat/interactive/InteractiveMenu'
 import { InteractiveMessage } from '@/components/chat/interactive/InteractiveMessage'
 import { AudioMessage } from '@/components/chat/media/AudioMessage'
 import { VoiceRecorder } from '@/components/chat/media/VoiceRecorder'
@@ -262,7 +262,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
             <span className="hidden sm:inline">Zumbido</span>
           </button>
           <EmojiPopover onEmoji={insertEmoji} onSticker={(cp) => insert(cp, 'sticker')} />
-          {conv?.type === 'group' && <InteractiveMenu conversationId={conversationId} />}
+          {conv?.type === 'group' && <InteractiveButtons conversationId={conversationId} />}
           <AttachButton onFiles={(files) => setPendingFiles((cur) => [...cur, ...files])} />
           <VoiceRecorder conversationId={conversationId} onSend={sendMedia} onRecordingChange={setRecording} />
           {!recording && (

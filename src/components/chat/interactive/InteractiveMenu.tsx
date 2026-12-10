@@ -1,7 +1,7 @@
 'use client'
 
 import { Plus, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { createClient } from '@/lib/supabase/client'
 import './interactive.css'
@@ -149,40 +149,41 @@ function RaffleDialog({ conversationId, onClose }: { conversationId: string; onC
   )
 }
 
-// Botón "＋" de la caja de texto de grupos: Encuesta / Sorteo.
-export function InteractiveMenu({ conversationId }: { conversationId: string }) {
+const TOOL_CLASS = 'inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-[#0A3D91] hover:bg-[#EAF3FF]'
+
+// Botones para la barra de herramientas del chat (solo grupos). `className` permite igualar el estilo de la barra.
+export function PollButton({ conversationId, className }: { conversationId: string; className?: string }) {
   const [open, setOpen] = useState(false)
-  const [dialog, setDialog] = useState<'poll' | 'raffle' | null>(null)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const h = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', h)
-    return () => document.removeEventListener('mousedown', h)
-  }, [open])
-
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        title="Encuesta o sorteo"
-        aria-label="Más opciones"
-        onClick={() => setOpen((v) => !v)}
-        className="ix-btn !rounded-full !p-0 size-10"
-      >
-        <Plus className="size-5" />
+    <>
+      <button type="button" title="Crear encuesta" onClick={() => setOpen(true)} className={className ?? TOOL_CLASS}>
+        <span aria-hidden>📊</span>
+        <span className="hidden sm:inline">Encuesta</span>
       </button>
-      {open && (
-        <div className="ix-menu">
-          <button type="button" onClick={() => { setOpen(false); setDialog('poll') }}>📊 Encuesta</button>
-          <button type="button" onClick={() => { setOpen(false); setDialog('raffle') }}>🎁 Sorteo</button>
-        </div>
-      )}
-      {dialog === 'poll' && <PollDialog conversationId={conversationId} onClose={() => setDialog(null)} />}
-      {dialog === 'raffle' && <RaffleDialog conversationId={conversationId} onClose={() => setDialog(null)} />}
-    </div>
+      {open && <PollDialog conversationId={conversationId} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
+export function RaffleButton({ conversationId, className }: { conversationId: string; className?: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" title="Crear sorteo" onClick={() => setOpen(true)} className={className ?? TOOL_CLASS}>
+        <span aria-hidden>🎁</span>
+        <span className="hidden sm:inline">Sorteo</span>
+      </button>
+      {open && <RaffleDialog conversationId={conversationId} onClose={() => setOpen(false)} />}
+    </>
+  )
+}
+
+// Ambos botones juntos.
+export function InteractiveButtons({ conversationId, className }: { conversationId: string; className?: string }) {
+  return (
+    <>
+      <PollButton conversationId={conversationId} className={className} />
+      <RaffleButton conversationId={conversationId} className={className} />
+    </>
   )
 }

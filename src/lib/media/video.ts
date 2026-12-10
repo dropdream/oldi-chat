@@ -21,7 +21,19 @@ function loadVideo(url: string): Promise<HTMLVideoElement> {
     v.preload = 'auto'
     v.playsInline = true
     v.src = url
-    v.onloadeddata = () => resolve(v)
+    v.onloadeddata = () => {
+      // WebM de MediaRecorder sin metadatos: la duración es Infinity hasta que se busca al final.
+      if (v.duration !== Infinity) return resolve(v)
+      const timer = setTimeout(() => resolve(v), 4000)
+      v.ontimeupdate = () => {
+        if (!isFinite(v.duration)) return
+        v.ontimeupdate = null
+        clearTimeout(timer)
+        v.currentTime = 0
+        resolve(v)
+      }
+      v.currentTime = 1e101
+    }
     v.onerror = () => reject(new Error('No se pudo leer el video'))
   })
 }

@@ -160,7 +160,8 @@
   .winBody { grid-template-columns:1fr; }
   .side { display:none; }
   .gallery > div:nth-child(2) { margin-top:0; }
-  .cta > a { flex:1 1 100%; }
+  .cta > a, .cta > div { flex:1 1 100%; }
+  .cta > div > button { width:100%; }
   .phone { transform:none; width:262px; height:540px; }
   .stage { padding:16px; }
 }

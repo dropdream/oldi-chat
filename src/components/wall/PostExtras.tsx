@@ -35,6 +35,7 @@ function PollCard({ postId }: { postId: string }) {
     const ch = supabase
       .channel(`pv-${postId}-${Math.random()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'poll_votes' }, load)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'polls', filter: `post_id=eq.${postId}` }, load)
       .subscribe()
     return () => {
       supabase.removeChannel(ch)
@@ -111,6 +112,7 @@ function RaffleCard({ postId }: { postId: string }) {
       .channel(`re-${postId}-${Math.random()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'raffle_entries' }, load)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'raffles' }, load)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'raffles', filter: `post_id=eq.${postId}` }, load)
       .subscribe()
     return () => {
       supabase.removeChannel(ch)

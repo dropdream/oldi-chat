@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import styles from '@/components/auth/auth.module.css'
 
+import { authErrorEs } from '@/lib/auth-errors'
 import { createClient } from '@/lib/supabase/client'
 
 export function SignUpForm() {
@@ -64,7 +65,7 @@ export function SignUpForm() {
       router.push(data.session ? '/app' : '/login')
       router.refresh()
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : 'Ocurrió un error')
+      setError(authErrorEs(error))
     } finally {
       setIsLoading(false)
     }

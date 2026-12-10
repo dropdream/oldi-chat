@@ -42,7 +42,9 @@ export function PostList({ userId, tag }: { userId?: string; tag?: string }) {
       const { data } = await supabase.from('posts').select(POST_SELECT).in('id', list).order('created_at', { ascending: false })
       setPosts((data as unknown as WallPost[]) ?? [])
     } else {
-      const { data } = await supabase.from('posts').select(POST_SELECT).eq('author_id', userId!).order('created_at', { ascending: false }).limit(50)
+      let q = supabase.from('posts').select(POST_SELECT)
+      if (userId) q = q.eq('author_id', userId)
+      const { data } = await q.order('created_at', { ascending: false }).limit(50)
       setPosts((data as unknown as WallPost[]) ?? [])
     }
   }, [supabase, tag, userId])

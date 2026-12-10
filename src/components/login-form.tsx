@@ -6,6 +6,7 @@ import { useState } from 'react'
 import styles from '@/components/auth/auth.module.css'
 
 import { safeNextPath } from '@/lib/safe-next-path'
+import { authErrorEs } from '@/lib/auth-errors'
 import { createClient } from '@/lib/supabase/client'
 import RememberMe from '@/components/auth/RememberMe'
 import { STATUSES, STATUS_LABEL, type Status } from '@/components/oldi/status'
@@ -34,7 +35,7 @@ export function LoginForm() {
       router.push(safeNextPath(next, '/app'))
       router.refresh()
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : 'Ocurrió un error')
+      setError(authErrorEs(error))
     } finally {
       setIsLoading(false)
     }

@@ -1,6 +1,6 @@
 'use client'
 
-import { MapPin, MessageCircle, Plus, Search, User, UserPlus, Users, X } from 'lucide-react'
+import { MapPin, MessageCircle, Newspaper, NotebookPen, Plus, Search, User, UserPlus, Users, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -31,6 +31,8 @@ export function MessengerShell({ children }: { children: React.ReactNode }) {
 
   const isPlaces = pathname.startsWith('/app/places')
   const isProfile = pathname.startsWith('/app/profile')
+  const isPosts = pathname.startsWith('/app/posts')
+  const isWall = pathname.startsWith('/app/wall')
   const isHome = pathname === '/app'
   // Móvil: en /app sin conversación se muestra la lista; en lo demás, el contenido.
   const mobileShowsList = isHome && !openConv
@@ -50,10 +52,16 @@ export function MessengerShell({ children }: { children: React.ReactNode }) {
         <RailButton label="Grupos" active={isHome && tab === 'groups'} href="/app" onClick={() => setTab('groups')}>
           <Users className="size-5" />
         </RailButton>
-        <div className="flex-1" />
         <RailButton label="Lugares" active={isPlaces} href="/app/places">
           <MapPin className="size-5" />
         </RailButton>
+        <RailButton label="Posts" active={isPosts} href="/app/posts">
+          <Newspaper className="size-5" />
+        </RailButton>
+        <RailButton label="Muro" active={isWall} href="/app/wall">
+          <NotebookPen className="size-5" />
+        </RailButton>
+        <div className="flex-1" />
         <RailButton label="Perfil" active={isProfile} href="/app/profile">
           <User className="size-5" />
         </RailButton>
@@ -82,6 +90,12 @@ export function MessengerShell({ children }: { children: React.ReactNode }) {
         </MobileTab>
         <MobileTab href="/app/places" label="Lugares" active={isPlaces}>
           <MapPin className="size-5" />
+        </MobileTab>
+        <MobileTab href="/app/posts" label="Posts" active={isPosts}>
+          <Newspaper className="size-5" />
+        </MobileTab>
+        <MobileTab href="/app/wall" label="Muro" active={isWall}>
+          <NotebookPen className="size-5" />
         </MobileTab>
         <MobileTab href="/app/profile" label="Perfil" active={isProfile}>
           <User className="size-5" />

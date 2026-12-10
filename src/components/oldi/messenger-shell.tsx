@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { Avatar } from './avatar'
 import { BuddyLogo } from './buddy-logo'
+import MobileQR from '@/components/pwa/MobileQR'
 import { useShell } from './shell-context'
 import { STATUSES, STATUS_LABEL, type Status } from './status'
 import type { ConversationSummary, Profile } from './types'
@@ -302,6 +303,7 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
           </p>
         )}
       </div>
+      <MobileQR />
       {adding && <AddContactDialog onClose={() => setAdding(false)} />}
       {creatingGroup && <CreateGroupDialog onClose={() => setCreatingGroup(false)} />}
     </>

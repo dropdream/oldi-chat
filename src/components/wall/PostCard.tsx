@@ -117,6 +117,11 @@ export function PostCard({ post, onDeleted }: { post: WallPost; onDeleted?: (id:
       <div className="min-w-0 flex-1">
         <Header post={post} />
         {post.body && <PostBody body={post.body} />}
+        {post.repost_of && !post.body?.trim() && (
+          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-slate-500">
+            <Repeat2 className="size-4" /> compartió una publicación
+          </p>
+        )}
         {post.repost_of && <Quoted id={post.repost_of} />}
         <PostExtras postId={post.id} body={post.body} />
         <div className="relative mt-2 flex items-center gap-5 text-sm text-slate-500">

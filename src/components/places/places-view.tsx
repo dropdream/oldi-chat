@@ -43,6 +43,7 @@ export default function PlacesView() {
   const [userId, setUserId] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const reqId = useRef(0);
+  const started = useRef(false);
 
   const search = useCallback(async (at: LatLon, r: number) => {
     const id = ++reqId.current;
@@ -70,6 +71,8 @@ export default function PlacesView() {
 
   // Usuario + geolocalización inicial (fallback: Santiago centro)
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
     const start = (c: LatLon, isMe: boolean) => {
       if (isMe) setMe(c);
@@ -123,7 +126,7 @@ export default function PlacesView() {
   };
 
   return (
-    <div className="pl-root relative h-full min-h-[100dvh] w-full overflow-hidden bg-[var(--pl-bg)]">
+    <div className="pl-root relative min-h-0 w-full flex-1 overflow-hidden bg-[var(--pl-bg)]">
       {/* Mapa */}
       <div className="absolute inset-0">
         <PlacesMap
@@ -141,7 +144,7 @@ export default function PlacesView() {
       <aside
         className={`pl-panel absolute z-[500] flex flex-col overflow-hidden rounded-3xl
           md:bottom-4 md:left-4 md:top-4 md:w-[340px]
-          max-md:inset-x-2 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:max-h-[60%]
+          max-md:inset-x-2 max-md:bottom-3 max-md:max-h-[60%]
           ${listOpen ? "" : "max-md:hidden"}`}
       >
         <div className="space-y-3 border-b border-[var(--pl-line)] p-3">
@@ -257,7 +260,7 @@ export default function PlacesView() {
       {/* Botón para abrir la lista en móvil */}
       {!selectedFull && (
         <button
-          className="pl-btn absolute bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-[400] -translate-x-1/2 md:hidden"
+          className="pl-btn absolute bottom-4 left-1/2 z-[400] -translate-x-1/2 md:hidden"
           onClick={() => setListOpen((v) => !v)}
         >
           <List size={16} /> {listOpen ? "Ver mapa" : `Ver lista (${visible.length})`}
@@ -268,7 +271,7 @@ export default function PlacesView() {
       {selectedFull && (
         <div
           className="absolute z-[600] md:bottom-4 md:right-4 md:top-16 md:w-[380px]
-            max-md:inset-x-0 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:h-[68%]"
+            max-md:inset-x-0 max-md:bottom-0 max-md:h-[68%]"
         >
           <PlaceDetail
             place={selectedFull}

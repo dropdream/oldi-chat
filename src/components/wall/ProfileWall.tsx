@@ -72,14 +72,14 @@ export function PostList({ userId, tag }: { userId?: string; tag?: string }) {
   )
 }
 
-export function ProfileWall({ userId, editable }: { userId: string; editable?: boolean }) {
+export function ProfileWall({ userId, editable, trending = true }: { userId: string; editable?: boolean; trending?: boolean }) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="text-lg font-bold text-slate-900">Muro</h2>
       {editable && (
         <>
           <Composer userId={userId} />
-          <Trending />
+          {trending && <Trending />}
         </>
       )}
       <PostList userId={userId} />

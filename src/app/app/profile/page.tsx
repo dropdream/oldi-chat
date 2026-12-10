@@ -10,6 +10,7 @@ import { Dropzone, DropzoneContent, DropzoneEmptyState } from '@/components/drop
 import { Avatar } from '@/components/oldi/avatar'
 import { useShell } from '@/components/oldi/shell-context'
 import { ProfileWall } from '@/components/wall/ProfileWall'
+import { WallSidebar } from '@/components/wall/WallSidebar'
 import { STATUSES, STATUS_LABEL, type Status } from '@/components/oldi/status'
 
 const ANON_DOMAIN = '@anon.oldichat.app'
@@ -123,7 +124,8 @@ export default function ProfilePage() {
 
   return (
     <div className="flex-1 overflow-y-auto p-4 md:p-8">
-      <div className="mx-auto flex max-w-xl flex-col gap-5">
+      <div className="mx-auto flex max-w-5xl flex-col gap-5 lg:flex-row lg:items-start">
+      <div className="flex min-w-0 max-w-xl flex-1 flex-col gap-5">
         <div className="grid grid-cols-[88px_1fr] items-center gap-4 sm:flex">
           <Avatar url={me.avatar_url} name={me.display_name} seed={me.username} size={80} status={me.status} />
           <div className="min-w-0 flex-1">
@@ -135,7 +137,7 @@ export default function ProfilePage() {
           </button>
         </div>
 
-        <ProfileWall userId={me.id} editable />
+        <ProfileWall userId={me.id} editable trending={false} />
 
         <Card title="Imagen para mostrar">
           <Dropzone {...upload} className="!border-sky-300 !bg-white/60">
@@ -206,6 +208,8 @@ export default function ProfilePage() {
         >
           <LogOut className="size-4" /> Cerrar sesión
         </button>
+      </div>
+      <WallSidebar />
       </div>
     </div>
   )

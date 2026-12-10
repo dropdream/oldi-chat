@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, BellRing, MapPin, Send, UserPlus } from 'lucide-react'
+import { ArrowLeft, BellRing, MapPin, Send, Smile, Sticker, UserPlus } from 'lucide-react'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -15,7 +15,7 @@ import { AudioMessage } from '@/components/chat/media/AudioMessage'
 import { VoiceRecorder } from '@/components/chat/media/VoiceRecorder'
 import type { Attachment } from '@/lib/media/types'
 import { Avatar } from './avatar'
-import { EmojiPopover } from './emoji-popover'
+import { EmojiPanel } from './emoji-popover'
 import { RichText, isBigEmoji } from './rich-text'
 import { fluentUrl } from '@/lib/emoji'
 import { Dialog, MemberPicker } from './messenger-shell'
@@ -45,6 +45,8 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   const lastNudge = useRef(0)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const [recording, setRecording] = useState(false)
+  const [panel, setPanel] = useState<'emojis' | 'stickers' | null>(null)
+  const composerRef = useRef<HTMLDivElement>(null)
   const { containerRef, scrollToBottom } = useChatScroll()
 
   const membersById = useMemo(() => new Map((conv?.members ?? []).map((m) => [m.id, m])), [conv])
@@ -149,6 +151,20 @@ export function Conversation({ conversationId }: { conversationId: string }) {
     await insert(`${me.display_name} ha enviado un zumbido.`, 'nudge')
   }
 
+  useEffect(() => {
+    if (!panel) return
+    const onDown = (e: PointerEvent) => {
+      if (composerRef.current && !composerRef.current.contains(e.target as Node)) setPanel(null)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setPanel(null)
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [panel])
+
   const insertEmoji = (emoji: string) => {
     const el = inputRef.current
     const start = el?.selectionStart ?? text.length
@@ -250,50 +266,80 @@ export function Conversation({ conversationId }: { conversationId: string }) {
           {typingNames.length > 0 && `${typingNames.join(', ')} está escribiendo…`}
         </div>
 
-        {/* Caja de texto */}
-        <form onSubmit={send} className="flex items-end gap-2 border-t border-white/70 bg-white/70 p-3">
-          <button
-            type="button"
-            onClick={nudge}
-            title="Enviar un zumbido"
-            className="aero-btn aero-btn-ghost !px-3"
-          >
-            <BellRing className="size-4" />
-            <span className="hidden sm:inline">Zumbido</span>
-          </button>
-          <EmojiPopover onEmoji={insertEmoji} onSticker={(cp) => insert(cp, 'sticker')} />
-          {conv?.type === 'group' && <InteractiveButtons conversationId={conversationId} />}
-          <AttachButton onFiles={(files) => setPendingFiles((cur) => [...cur, ...files])} />
-          <VoiceRecorder conversationId={conversationId} onSend={sendMedia} onRecordingChange={setRecording} />
-          {!recording && (
-          <textarea
-            ref={inputRef}
-            rows={1}
-            className="aero-input max-h-32 min-h-[40px] flex-1 resize-none"
-            placeholder="Escribe un mensaje…"
-            value={text}
-            onChange={(e) => onType(e.target.value)}
-            onPaste={(e) => {
-              const files = Array.from(e.clipboardData.files)
-              if (files.length) {
-                e.preventDefault()
-                setPendingFiles((cur) => [...cur, ...files])
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                send()
-              }
-            }}
-          />
+        {/* Barra de herramientas (estilo WLM) + caja de texto */}
+        <div ref={composerRef} className="relative border-t border-white/70 bg-white/70">
+          {panel && (
+            <EmojiPanel
+              className="absolute bottom-full left-2 mb-2"
+              tab={panel}
+              setTab={setPanel}
+              onEmoji={insertEmoji}
+              onSticker={(cp) => insert(cp, 'sticker')}
+              onClose={() => setPanel(null)}
+            />
           )}
-          {!recording && (
-          <button type="submit" className="aero-btn !px-3" disabled={!text.trim()} aria-label="Enviar">
-            <Send className="size-4" />
-          </button>
-          )}
-        </form>
+          <div className="flex items-center gap-0.5 overflow-x-auto border-b border-sky-100/80 px-2 py-1 [scrollbar-width:none]">
+            <button
+              type="button"
+              className="aero-tool"
+              title="Emojis"
+              data-active={panel === 'emojis' ? '' : undefined}
+              onClick={() => setPanel(panel === 'emojis' ? null : 'emojis')}
+            >
+              <Smile className="size-[18px]" />
+              <span className="hidden sm:inline">Emojis</span>
+            </button>
+            <button
+              type="button"
+              className="aero-tool"
+              title="Stickers"
+              data-active={panel === 'stickers' ? '' : undefined}
+              onClick={() => setPanel(panel === 'stickers' ? null : 'stickers')}
+            >
+              <Sticker className="size-[18px]" />
+              <span className="hidden sm:inline">Stickers</span>
+            </button>
+            <button type="button" className="aero-tool" title="Enviar un zumbido" onClick={nudge}>
+              <BellRing className="size-[18px]" />
+              <span className="hidden sm:inline">Zumbido</span>
+            </button>
+            <AttachButton className="aero-tool" onFiles={(files) => setPendingFiles((cur) => [...cur, ...files])}>
+              <span className="hidden sm:inline">Adjuntar</span>
+            </AttachButton>
+            {conv?.type === 'group' && <InteractiveButtons conversationId={conversationId} className="aero-tool" />}
+          </div>
+          <form onSubmit={send} className="flex items-end gap-2 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+            {!recording && (
+              <textarea
+                ref={inputRef}
+                rows={1}
+                className="aero-input max-h-32 min-h-[44px] flex-1 resize-none"
+                placeholder="Escribe un mensaje…"
+                value={text}
+                onChange={(e) => onType(e.target.value)}
+                onPaste={(e) => {
+                  const files = Array.from(e.clipboardData.files)
+                  if (files.length) {
+                    e.preventDefault()
+                    setPendingFiles((cur) => [...cur, ...files])
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    send()
+                  }
+                }}
+              />
+            )}
+            <VoiceRecorder conversationId={conversationId} onSend={sendMedia} onRecordingChange={setRecording} />
+            {!recording && (
+              <button type="submit" className="aero-btn size-11 !p-0" disabled={!text.trim()} aria-label="Enviar" title="Enviar">
+                <Send className="size-4" />
+              </button>
+            )}
+          </form>
+        </div>
       </div>
       {pendingFiles[0] && (
         <MediaComposer

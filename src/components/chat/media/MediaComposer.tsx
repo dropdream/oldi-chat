@@ -10,7 +10,15 @@ import { uploadPrepared } from '@/lib/media/upload'
 export type SendMedia = (kind: 'image' | 'video' | 'file' | 'audio', caption: string, attachment: Attachment) => Promise<unknown>
 
 // Botón 📎 con selector de archivos.
-export function AttachButton({ onFiles }: { onFiles: (files: File[]) => void }) {
+export function AttachButton({
+  onFiles,
+  className = 'aero-btn aero-btn-ghost !px-3',
+  children,
+}: {
+  onFiles: (files: File[]) => void
+  className?: string
+  children?: React.ReactNode
+}) {
   const ref = useRef<HTMLInputElement>(null)
   return (
     <>
@@ -19,9 +27,10 @@ export function AttachButton({ onFiles }: { onFiles: (files: File[]) => void }) 
         onClick={() => ref.current?.click()}
         title="Enviar imagen, video, audio o archivo"
         aria-label="Adjuntar"
-        className="aero-btn aero-btn-ghost !px-3"
+        className={className}
       >
         <Paperclip className="size-4" />
+        {children}
       </button>
       <input
         ref={ref}

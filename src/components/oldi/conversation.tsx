@@ -2,7 +2,7 @@
 
 import { ArrowLeft, BellRing, MapPin, Send, Smile, Sticker, UserPlus } from 'lucide-react'
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
@@ -15,6 +15,7 @@ import { AudioMessage } from '@/components/chat/media/AudioMessage'
 import { VoiceRecorder } from '@/components/chat/media/VoiceRecorder'
 import type { Attachment } from '@/lib/media/types'
 import { Avatar } from './avatar'
+import { BuddyLogo } from './buddy-logo'
 import { EmojiPanel } from './emoji-popover'
 import { RichText, isBigEmoji } from './rich-text'
 import { fluentUrl } from '@/lib/emoji'
@@ -23,6 +24,20 @@ import { useShell } from './shell-context'
 import { STATUS_LABEL } from './status'
 import type { Message, Profile } from './types'
 import { SharedPostCard, type SharedPost } from '@/components/wall/SharedPostCard'
+
+function dayKey(iso: string) {
+  return new Date(iso).toDateString()
+}
+
+function dayLabel(iso: string) {
+  const d = new Date(iso)
+  const today = new Date()
+  const yesterday = new Date()
+  yesterday.setDate(today.getDate() - 1)
+  if (d.toDateString() === today.toDateString()) return 'Hoy'
+  if (d.toDateString() === yesterday.toDateString()) return 'Ayer'
+  return d.toLocaleDateString('es', { day: 'numeric', month: 'short', ...(d.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) })
+}
 
 type RealtimeChannel = ReturnType<ReturnType<typeof createClient>['channel']>
 
@@ -219,14 +234,19 @@ export function Conversation({ conversationId }: { conversationId: string }) {
           <Link href="/app" className="-ml-2.5 flex size-11 items-center justify-center rounded-xl hover:bg-white/15 md:hidden" aria-label="Volver">
             <ArrowLeft className="size-6" />
           </Link>
-          <Avatar url={other?.avatar_url} name={other?.display_name} seed={other?.username} group={conv?.type === 'group'} size={36} status={other?.status} />
+          <Avatar url={other?.avatar_url} name={other?.display_name} seed={other?.username} group={conv?.type === 'group'} size={44} status={other?.status} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold">{title}</div>
             <div className="truncate text-xs font-normal text-white/80">
               {conv?.type === 'group'
                 ? conv.members.map((m) => m.display_name).join(', ')
                 : other
-                  ? `${STATUS_LABEL[other.status]}${other.personal_message ? ` — ${other.personal_message}` : ''}`
+                  ? (
+                    <>
+                      {STATUS_LABEL[other.status]}
+                      {other.personal_message && <i className="opacity-85"> — {other.personal_message}</i>}
+                    </>
+                  )
                   : ''}
             </div>
           </div>
@@ -246,9 +266,28 @@ export function Conversation({ conversationId }: { conversationId: string }) {
         <div ref={containerRef} className="min-h-0 flex-1 space-y-1 overflow-y-auto bg-white/40 px-3 py-4 md:px-5">
           {loading && <p className="text-center text-sm text-slate-500">Cargando…</p>}
           {!loading && messages.length === 0 && (
-            <p className="py-10 text-center text-sm text-slate-500">Aún no hay mensajes. ¡Saluda! 👋</p>
+            <div className="flex flex-col items-center gap-3 py-12 text-center text-sm text-slate-500">
+              <BuddyLogo size={64} />
+              <p>Aún no hay mensajes en esta conversación.</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button type="button" onClick={nudge} className="rounded-full bg-[#E8F1FF] px-3.5 py-2 text-sm font-semibold text-[#0A3D91] hover:bg-sky-100">
+                  📳 Envía un zumbido
+                </button>
+                <button type="button" onClick={() => insert('¡Hola! 👋', 'text')} className="rounded-full bg-[#E8F1FF] px-3.5 py-2 text-sm font-semibold text-[#0A3D91] hover:bg-sky-100">
+                  Di hola 👋
+                </button>
+              </div>
+            </div>
           )}
           {messages.map((m, i) => (
+            <Fragment key={m.id}>
+            {(i === 0 || dayKey(messages[i - 1].created_at) !== dayKey(m.created_at)) && (
+              <div className="flex justify-center py-2">
+                <span className="rounded-full bg-[#E8F1FF] px-3 py-0.5 text-xs leading-4 font-semibold text-[#0A3D91]">
+                  {dayLabel(m.created_at)}
+                </span>
+              </div>
+            )}
             <MessageRow
               key={m.id}
               m={m}
@@ -259,6 +298,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
               meId={me.id}
               members={membersById}
             />
+            </Fragment>
           ))}
         </div>
 

@@ -1,0 +1,283 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CalendarDays, List, LocateFixed, RefreshCw } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import {
+  FILTERS, SANTIAGO, categoryEmoji, categoryLabel, formatDistance, formatWhen, groupOf, type FilterKey,
+} from "./categories";
+import PlaceDetail from "./place-detail";
+import type { LatLon, Place, PlaceEvent } from "./types";
+import "./places.css";
+
+const PlacesMap = dynamic(() => import("./places-map"), {
+  ssr: false,
+  loading: () => <div className="grid h-full w-full place-items-center bg-[var(--pl-bg)] text-sm">Cargando mapa…</div>,
+});
+
+const RADII = [500, 1000, 1500, 3000];
+
+function distanceM(a: LatLon, b: LatLon) {
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+export default function PlacesView() {
+  const supabase = useMemo(() => createClient(), []);
+  const [me, setMe] = useState<LatLon | null>(null);
+  const [center, setCenter] = useState<LatLon>(SANTIAGO);
+  const [searchCenter, setSearchCenter] = useState<LatLon>(SANTIAGO);
+  const [viewCenter, setViewCenter] = useState<LatLon>(SANTIAGO);
+  const [radius, setRadius] = useState(1500);
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [filter, setFilter] = useState<FilterKey>("all");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [flyTo, setFlyTo] = useState<LatLon | null>(null);
+  const [tab, setTab] = useState<"places" | "events">("places");
+  const [events, setEvents] = useState<PlaceEvent[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const reqId = useRef(0);
+
+  const search = useCallback(async (at: LatLon, r: number) => {
+    const id = ++reqId.current;
+    setLoading(true);
+    setNotice(null);
+    setSearchCenter(at);
+    const { data, error } = await supabase.functions.invoke("places-nearby", { body: { lat: at.lat, lon: at.lon, radius: r } });
+    if (id !== reqId.current) return;
+    setLoading(false);
+    if (error || !data) {
+      setNotice("No pudimos cargar los lugares. Reintenta en un momento.");
+      return;
+    }
+    setPlaces(data.places as Place[]);
+    if (data.partial) setNotice("Algunas zonas aún se están cargando; pulsa «Buscar aquí» de nuevo en unos segundos.");
+  }, [supabase]);
+
+  const loadEvents = useCallback(async () => {
+    const since = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
+    const { data } = await supabase.from("events")
+      .select("*, places(name, lat, lon, category), profiles:created_by(display_name)")
+      .gte("starts_at", since).order("starts_at").limit(150);
+    setEvents((data as PlaceEvent[]) ?? []);
+  }, [supabase]);
+
+  // Usuario + geolocalización inicial (fallback: Santiago centro)
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
+    const start = (c: LatLon, isMe: boolean) => {
+      if (isMe) setMe(c);
+      setCenter(c);
+      setViewCenter(c);
+      search(c, 1500);
+    };
+    if (typeof navigator !== "undefined" && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => start({ lat: pos.coords.latitude, lon: pos.coords.longitude }, true),
+        () => start(SANTIAGO, false),
+        { timeout: 6000, maximumAge: 60000 },
+      );
+    } else {
+      start(SANTIAGO, false);
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadEvents();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const origin = me ?? searchCenter;
+  const visible = useMemo(() => {
+    return places
+      .map((p) => ({ ...p, distance: Math.round(distanceM(origin, p)) }))
+      .filter((p) => p.distance <= radius || distanceM(searchCenter, p) <= radius)
+      .filter((p) => (filter === "all" ? true : filter === "events" ? p.upcoming_events > 0 : groupOf(p.category) === filter))
+      .sort((a, b) => a.distance - b.distance);
+  }, [places, origin, radius, filter, searchCenter]);
+
+  const selected = visible.find((p) => p.id === selectedId) ?? places.find((p) => p.id === selectedId) ?? null;
+  const selectedFull = selected ? { ...selected, distance: Math.round(distanceM(origin, selected)) } : null;
+
+  const nearbyEvents = useMemo(
+    () => events.filter((e) => e.places && distanceM(origin, { lat: e.places.lat, lon: e.places.lon }) <= Math.max(radius, 3000)),
+    [events, origin, radius],
+  );
+
+  const select = (id: string, fly = true) => {
+    setSelectedId(id);
+    setListOpen(false);
+    const p = places.find((x) => x.id === id);
+    if (p && fly) setFlyTo({ lat: p.lat, lon: p.lon });
+  };
+
+  const movedFar = distanceM(viewCenter, searchCenter) > 400;
+
+  const changeRadius = (r: number) => {
+    setRadius(r);
+    search(searchCenter, r);
+  };
+
+  return (
+    <div className="pl-root relative h-full min-h-[100dvh] w-full overflow-hidden bg-[var(--pl-bg)] md:min-h-0">
+      {/* Mapa */}
+      <div className="absolute inset-0">
+        <PlacesMap
+          center={center}
+          me={me}
+          places={visible}
+          selectedId={selectedId}
+          flyTo={flyTo}
+          onSelect={(id) => select(id, false)}
+          onMoved={setViewCenter}
+        />
+      </div>
+
+      {/* Panel lista (desktop: columna izquierda; móvil: hoja inferior) */}
+      <aside
+        className={`pl-panel absolute z-[500] flex flex-col overflow-hidden rounded-3xl
+          md:bottom-4 md:left-4 md:top-4 md:w-[340px]
+          max-md:inset-x-2 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:max-h-[60%]
+          ${listOpen ? "" : "max-md:hidden"}`}
+      >
+        <div className="space-y-3 border-b border-[var(--pl-line)] p-3">
+          <div className="flex items-center justify-between">
+            <h1 className="text-lg font-extrabold tracking-tight text-[var(--pl-primary-dark)]">Lugares</h1>
+            <div className="flex gap-1">
+              <button className="pl-chip" data-active={tab === "places"} onClick={() => setTab("places")}>
+                <List size={14} /> Lugares
+              </button>
+              <button className="pl-chip" data-active={tab === "events"} onClick={() => { setTab("events"); loadEvents(); }}>
+                <CalendarDays size={14} /> Eventos
+              </button>
+            </div>
+          </div>
+          {tab === "places" && (
+            <>
+              <div className="pl-scroll -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                {FILTERS.map((f) => (
+                  <button key={f.key} className="pl-chip" data-active={filter === f.key} onClick={() => setFilter(f.key)}>
+                    <span>{f.emoji}</span> {f.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 text-sm">
+                <span className="text-[var(--pl-muted)]">Distancia</span>
+                <select className="pl-input !w-auto !py-1" value={radius} onChange={(e) => changeRadius(Number(e.target.value))}>
+                  {RADII.map((r) => <option key={r} value={r}>{formatDistance(r)}</option>)}
+                </select>
+                <span className="ml-auto text-xs text-[var(--pl-muted)]">{visible.length} lugares</span>
+              </div>
+            </>
+          )}
+        </div>
+
+        <div className="pl-scroll flex-1 overflow-y-auto p-2">
+          {loading && <p className="p-3 text-sm text-[var(--pl-muted)]">Buscando lugares cerca…</p>}
+          {notice && <p className="m-1 rounded-xl bg-[#E0F2FE] p-2 text-xs">{notice}</p>}
+          {tab === "places" ? (
+            <>
+              {!loading && visible.length === 0 && (
+                <p className="p-3 text-sm text-[var(--pl-muted)]">No hay lugares con este filtro.</p>
+              )}
+              {visible.slice(0, 150).map((p) => (
+                <button key={p.id} className="pl-row" data-active={p.id === selectedId} onClick={() => select(p.id)}>
+                  <span className="pl-icon">{categoryEmoji(p.category)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{p.name}</span>
+                    <span className="block truncate text-xs text-[var(--pl-muted)]">
+                      {categoryLabel(p.category)} · {formatDistance(p.distance)}
+                    </span>
+                  </span>
+                  {p.upcoming_events > 0 && <span className="pl-badge">📅 {p.upcoming_events}</span>}
+                </button>
+              ))}
+            </>
+          ) : (
+            <>
+              {nearbyEvents.length === 0 && (
+                <p className="p-3 text-sm text-[var(--pl-muted)]">No hay eventos próximos cerca. ¡Crea uno desde un lugar!</p>
+              )}
+              {nearbyEvents.map((ev) => (
+                <button
+                  key={ev.id}
+                  className="pl-row"
+                  data-active={ev.place_id === selectedId}
+                  onClick={() => {
+                    if (ev.places) {
+                      setPlaces((cur) => cur.some((p) => p.id === ev.place_id) ? cur : [
+                        ...cur,
+                        { id: ev.place_id, name: ev.places!.name, category: ev.places!.category, lat: ev.places!.lat,
+                          lon: ev.places!.lon, address: null, tags: {}, distance: 0, upcoming_events: 1 },
+                      ]);
+                      setSelectedId(ev.place_id);
+                      setFlyTo({ lat: ev.places.lat, lon: ev.places.lon });
+                      setListOpen(false);
+                    }
+                  }}
+                >
+                  <span className="pl-icon">📅</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{ev.title}</span>
+                    <span className="block truncate text-xs text-[var(--pl-muted)]">
+                      {formatWhen(ev.starts_at)} · {ev.places?.name}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </>
+          )}
+        </div>
+      </aside>
+
+      {/* Controles flotantes */}
+      <div className="absolute right-3 top-3 z-[400] flex flex-col items-end gap-2 md:right-4 md:top-4">
+        {(movedFar || loading) && (
+          <button className="pl-btn" disabled={loading} onClick={() => search(viewCenter, radius)}>
+            <RefreshCw size={15} className={loading ? "animate-spin" : ""} /> Buscar aquí
+          </button>
+        )}
+        <button
+          className="pl-btn pl-btn-ghost !p-2.5"
+          aria-label="Mi ubicación"
+          onClick={() => {
+            const c = me ?? SANTIAGO;
+            setFlyTo({ ...c });
+            if (distanceM(c, searchCenter) > 400) search(c, radius);
+          }}
+        >
+          <LocateFixed size={18} />
+        </button>
+      </div>
+
+      {/* Botón para abrir la lista en móvil */}
+      {!selectedFull && (
+        <button
+          className="pl-btn absolute bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 z-[400] -translate-x-1/2 md:hidden"
+          onClick={() => setListOpen((v) => !v)}
+        >
+          <List size={16} /> {listOpen ? "Ver mapa" : `Ver lista (${visible.length})`}
+        </button>
+      )}
+
+      {/* Detalle (desktop: panel derecho; móvil: hoja inferior) */}
+      {selectedFull && (
+        <div
+          className="absolute z-[600] md:bottom-4 md:right-4 md:top-16 md:w-[380px]
+            max-md:inset-x-0 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:h-[68%]"
+        >
+          <PlaceDetail
+            place={selectedFull}
+            userId={userId}
+            onClose={() => setSelectedId(null)}
+            onEventsChanged={() => { loadEvents(); search(searchCenter, radius); }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

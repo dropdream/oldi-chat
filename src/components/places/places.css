@@ -1,0 +1,95 @@
+/* Lugares — estilo moderno 2026, paleta azul / celeste / blanco */
+.pl-root {
+  --pl-primary: #0B5FFF;
+  --pl-primary-dark: #0A3D91;
+  --pl-sky: #38BDF8;
+  --pl-sky-soft: #7DD3FC;
+  --pl-white: #FFFFFF;
+  --pl-bg: #F5FAFF;
+  --pl-line: rgba(10, 61, 145, 0.12);
+  --pl-text: #0A2A5E;
+  --pl-muted: #5B7AA6;
+  color: var(--pl-text);
+}
+
+.pl-panel {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border: 1px solid var(--pl-line);
+  box-shadow: 0 10px 40px rgba(10, 61, 145, 0.16);
+}
+
+.pl-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  padding: 0.55rem 1rem; border-radius: 12px; font-weight: 600; font-size: 0.875rem;
+  color: #fff; background: linear-gradient(135deg, var(--pl-primary), var(--pl-sky));
+  box-shadow: 0 4px 14px rgba(11, 95, 255, 0.3); transition: transform .08s, filter .15s, box-shadow .15s;
+  cursor: pointer; border: 0;
+}
+.pl-btn:hover { filter: brightness(1.07); box-shadow: 0 6px 18px rgba(11, 95, 255, 0.38); }
+.pl-btn:active { transform: translateY(1px); }
+.pl-btn:disabled { opacity: .55; cursor: default; box-shadow: none; }
+.pl-btn-ghost {
+  background: #fff; color: var(--pl-primary-dark); border: 1px solid var(--pl-line); box-shadow: none;
+}
+.pl-btn-ghost:hover { background: var(--pl-bg); box-shadow: none; filter: none; }
+
+.pl-input {
+  width: 100%; padding: 0.55rem 0.75rem; border-radius: 10px; background: #fff;
+  border: 1px solid rgba(10, 61, 145, 0.2); color: var(--pl-text); outline: none; font-size: 0.875rem;
+}
+.pl-input:focus { border-color: var(--pl-primary); box-shadow: 0 0 0 3px rgba(11, 95, 255, 0.18); }
+
+.pl-chip {
+  display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; flex: none;
+  padding: 0.35rem 0.75rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+  background: #fff; color: var(--pl-primary-dark); border: 1px solid var(--pl-line); cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.pl-chip:hover { background: var(--pl-bg); }
+.pl-chip[data-active="true"] { background: var(--pl-primary); color: #fff; border-color: var(--pl-primary); }
+
+.pl-row {
+  display: flex; gap: 0.75rem; align-items: center; width: 100%; text-align: left;
+  padding: 0.6rem 0.75rem; border-radius: 14px; cursor: pointer; background: transparent; border: 1px solid transparent;
+}
+.pl-row:hover { background: var(--pl-bg); }
+.pl-row[data-active="true"] { background: #E8F3FF; border-color: rgba(11, 95, 255, 0.3); }
+
+.pl-badge {
+  display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.5rem; border-radius: 999px;
+  font-size: 0.7rem; font-weight: 700; background: #E0F2FE; color: var(--pl-primary-dark);
+}
+
+.pl-icon {
+  flex: none; width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #fff, #E0F2FE); border: 1px solid rgba(11, 95, 255, 0.25); font-size: 18px;
+}
+
+/* Marcadores del mapa (Leaflet divIcon) */
+.pl-marker { background: none; border: 0; }
+.pl-marker-bubble {
+  width: 36px; height: 36px; border-radius: 50% 50% 50% 6px; transform: rotate(-45deg);
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #fff, #E0F2FE);
+  border: 2px solid var(--pl-primary);
+  box-shadow: 0 6px 14px rgba(10, 61, 145, 0.35);
+  transition: transform .15s;
+}
+.pl-marker-bubble > span { transform: rotate(45deg); font-size: 17px; line-height: 1; }
+.pl-marker.has-events .pl-marker-bubble {
+  border-color: var(--pl-sky);
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.4), 0 6px 14px rgba(10, 61, 145, 0.35);
+}
+.pl-marker.is-active .pl-marker-bubble {
+  background: linear-gradient(145deg, var(--pl-primary), var(--pl-sky)); border-color: #fff;
+  transform: rotate(-45deg) scale(1.2);
+}
+.pl-me {
+  width: 18px; height: 18px; border-radius: 50%; background: var(--pl-primary); border: 3px solid #fff;
+  box-shadow: 0 0 0 8px rgba(56, 189, 248, 0.35), 0 2px 8px rgba(10, 61, 145, 0.5);
+}
+.leaflet-container { font-family: inherit; background: var(--pl-bg); }
+.pl-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.pl-scroll::-webkit-scrollbar-thumb { background: rgba(10, 61, 145, 0.2); border-radius: 6px; }

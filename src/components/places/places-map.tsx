@@ -1,0 +1,88 @@
+"use client";
+
+import { useEffect, useMemo } from "react";
+import L from "leaflet";
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import "./places.css";
+import { categoryEmoji } from "./categories";
+import type { LatLon, Place } from "./types";
+
+const meIcon = L.divIcon({
+  className: "pl-marker",
+  html: '<div class="pl-me"></div>',
+  iconSize: [18, 18],
+  iconAnchor: [9, 9],
+});
+
+function placeIcon(p: Place, active: boolean) {
+  const cls = ["pl-marker", active ? "is-active" : "", p.upcoming_events > 0 ? "has-events" : ""].join(" ");
+  return L.divIcon({
+    className: cls,
+    html: `<div class="pl-marker-bubble"><span>${categoryEmoji(p.category)}</span></div>`,
+    iconSize: [36, 36],
+    iconAnchor: [8, 36],
+  });
+}
+
+function Controller({ center, flyTo, onMoved }: { center: LatLon; flyTo: LatLon | null; onMoved: (c: LatLon) => void }) {
+  const map = useMap();
+  useEffect(() => {
+    map.setView([center.lat, center.lon], map.getZoom());
+  }, [center.lat, center.lon, map]);
+  useEffect(() => {
+    if (flyTo) map.flyTo([flyTo.lat, flyTo.lon], Math.max(map.getZoom(), 16), { duration: 0.6 });
+  }, [flyTo, map]);
+  useEffect(() => {
+    const ro = new ResizeObserver(() => map.invalidateSize());
+    ro.observe(map.getContainer());
+    return () => ro.disconnect();
+  }, [map]);
+  useMapEvents({
+    moveend: () => {
+      const c = map.getCenter();
+      onMoved({ lat: c.lat, lon: c.lng });
+    },
+  });
+  return null;
+}
+
+export default function PlacesMap({
+  center, me, places, selectedId, flyTo, onSelect, onMoved,
+}: {
+  center: LatLon;
+  me: LatLon | null;
+  places: Place[];
+  selectedId: string | null;
+  flyTo: LatLon | null;
+  onSelect: (id: string) => void;
+  onMoved: (c: LatLon) => void;
+}) {
+  const icons = useMemo(
+    () => new Map(places.map((p) => [p.id + (p.id === selectedId ? "|a" : ""), placeIcon(p, p.id === selectedId)])),
+    [places, selectedId],
+  );
+  return (
+    <MapContainer center={[center.lat, center.lon]} zoom={15} zoomControl={false} className="h-full w-full">
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
+      <Controller center={center} flyTo={flyTo} onMoved={onMoved} />
+      {me && <Marker position={[me.lat, me.lon]} icon={meIcon} zIndexOffset={1000} keyboard={false} />}
+      {places.map((p) => {
+        const active = p.id === selectedId;
+        return (
+          <Marker
+            key={p.id + (active ? "|a" : "")}
+            position={[p.lat, p.lon]}
+            icon={icons.get(p.id + (active ? "|a" : ""))!}
+            zIndexOffset={active ? 900 : 0}
+            title={p.name}
+            eventHandlers={{ click: () => onSelect(p.id) }}
+          />
+        );
+      })}
+    </MapContainer>
+  );
+}

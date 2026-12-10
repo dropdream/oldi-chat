@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { createClient } from '@/lib/supabase/client'
+import { Avatar } from './avatar'
 import { fetchContacts, fetchConversations } from './shell-data'
 import type { ConversationSummary, Profile } from './types'
 
@@ -56,6 +57,25 @@ export function ShellProvider({
     setConversationsLoaded(true)
   }, [supabase, me.id])
 
+  // Último estado conocido de contactos e interlocutores (para detectar inicios de sesión).
+  const statusById = useRef(new Map<string, Profile['status']>())
+  useEffect(() => {
+    contacts.forEach((c) => statusById.current.set(c.id, c.status))
+    conversations.forEach((cv) => cv.members.forEach((m) => m.id !== me.id && statusById.current.set(m.id, m.status)))
+  }, [contacts, conversations, me.id])
+
+  const [toast, setToast] = useState<Profile | null>(null)
+  const lastToast = useRef(0)
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const signIn = useCallback((p: Profile) => {
+    const now = Date.now()
+    if (now - lastToast.current < 10_000) return
+    lastToast.current = now
+    setToast(p)
+    if (toastTimer.current) clearTimeout(toastTimer.current)
+    toastTimer.current = setTimeout(() => setToast(null), 5000)
+  }, [])
+
   // Con datos del servidor no hace falta pedirlos de nuevo al montar.
   const hasInitial = useRef(!!initialConversations)
   useEffect(() => {
@@ -79,6 +99,10 @@ export function ShellProvider({
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, (payload) => {
         const p = payload.new as Profile
         if (p.id === me.id) setMe((cur) => ({ ...cur, ...p }))
+        // Toast «X acaba de iniciar sesión» cuando un contacto pasa de desconectado a disponible.
+        const prev = statusById.current.get(p.id)
+        if (p.id !== me.id && prev === 'offline' && p.status === 'online') signIn(p)
+        if (statusById.current.has(p.id)) statusById.current.set(p.id, p.status)
         setContacts((cur) => cur.map((c) => (c.id === p.id ? { ...c, ...p } : c)))
         setConversations((cur) =>
           cur.map((conv) => ({ ...conv, members: conv.members.map((m) => (m.id === p.id ? { ...m, ...p } : m)) })),
@@ -113,7 +137,7 @@ export function ShellProvider({
       cancelled = true
       if (channel) supabase.removeChannel(channel)
     }
-  }, [supabase, me.id, refreshConversations])
+  }, [supabase, me.id, refreshConversations, signIn])
 
   const markRead = useCallback((id: string) => {
     setUnread((cur) => {
@@ -139,6 +163,23 @@ export function ShellProvider({
       value={{ me, setMe, contacts, conversations, conversationsLoaded, unread, markRead, refreshContacts, refreshConversations, openDirect }}
     >
       {children}
+      {toast && (
+        <button
+          type="button"
+          role="status"
+          onClick={() => {
+            setToast(null)
+            openDirect(toast.id)
+          }}
+          className="fixed inset-x-3 top-3 z-[90] flex items-center gap-3 rounded-2xl border border-white bg-white/95 p-3 text-left shadow-[0_12px_32px_-8px_rgba(10,61,145,0.35)] backdrop-blur-xl animate-in fade-in slide-in-from-top-4 md:inset-x-auto md:top-auto md:right-5 md:bottom-5 md:w-80 md:slide-in-from-bottom-4"
+        >
+          <Avatar url={toast.avatar_url} name={toast.display_name} seed={toast.username} size={44} status="online" />
+          <span className="min-w-0 text-sm">
+            <b className="block truncate text-aero-blue-dark">{toast.display_name}</b>
+            <span className="text-slate-500">acaba de iniciar sesión</span>
+          </span>
+        </button>
+      )}
     </ShellContext.Provider>
   )
 }

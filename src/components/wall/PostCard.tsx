@@ -8,6 +8,7 @@ import { Avatar } from '@/components/oldi/avatar'
 import { useShell } from '@/components/oldi/shell-context'
 import { createClient } from '@/lib/supabase/client'
 import { Composer } from './Composer'
+import { PostExtras } from './PostExtras'
 import { POST_SELECT, PostBody, timeAgo, type WallPost } from './wall-utils'
 
 function Header({ post }: { post: WallPost }) {
@@ -117,6 +118,7 @@ export function PostCard({ post, onDeleted }: { post: WallPost; onDeleted?: (id:
         <Header post={post} />
         {post.body && <PostBody body={post.body} />}
         {post.repost_of && <Quoted id={post.repost_of} />}
+        <PostExtras postId={post.id} />
         <div className="relative mt-2 flex items-center gap-5 text-sm text-slate-500">
           <button onClick={toggleLike} className={`flex items-center gap-1 transition hover:text-rose-500 ${liked ? 'text-rose-500' : ''}`}>
             <Heart className="size-4" fill={liked ? 'currentColor' : 'none'} /> {likes > 0 && likes}

@@ -1,7 +1,7 @@
 import { Users } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import type { Status } from './status'
+import { STATUS_FRAME, type Status } from './status'
 
 // Seis tonos azul/celeste/turquesa; el degradado se deriva del usuario para que cada monograma sea estable.
 const TONES = ['#0B5FFF', '#2F7BFF', '#38BDF8', '#06B6D4', '#6366F1', '#0EA5E9']
@@ -38,12 +38,35 @@ export function Avatar({
   seed?: string | null
   className?: string
 }) {
+  // Con estado, el marco toma su color (#6 UI/UX); el punto solo se mantiene en tamaños pequeños.
+  const frame = status ? STATUS_FRAME[status] : null
+  const big = size > 48
+  const radius = big ? 14 : size > 32 ? 12 : 9
   return (
     <span className={cn('relative inline-block shrink-0', className)}>
-      <span className="aero-avatar block" style={{ padding: size > 48 ? 4 : 2, borderRadius: size > 48 ? 14 : 9 }}>
+      <span
+        className={cn('block', !frame && 'aero-avatar')}
+        style={{
+          padding: frame ? (size > 32 ? 3 : 2) : big ? 4 : 2,
+          borderRadius: radius,
+          transition: 'background 0.3s, box-shadow 0.3s',
+          ...(frame
+            ? {
+                background: `linear-gradient(135deg, ${frame[0]}, ${frame[1]})`,
+                boxShadow: `0 4px 12px -4px ${frame[0]}88`,
+              }
+            : {}),
+        }}
+      >
         <span
           className="flex items-center justify-center overflow-hidden bg-gradient-to-b from-white to-sky-100"
-          style={{ width: size, height: size, borderRadius: size > 48 ? 10 : 7 }}
+          style={{
+            width: size,
+            height: size,
+            borderRadius: radius - 3,
+            ...(frame ? { boxShadow: 'inset 0 0 0 2px #fff', outline: '2px solid #fff', outlineOffset: -2 } : {}),
+            ...(status === 'offline' ? { opacity: 0.6, filter: 'grayscale(.4)' } : {}),
+          }}
         >
           {url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -55,12 +78,7 @@ export function Avatar({
           )}
         </span>
       </span>
-      {status && (
-        <span
-          className={`status-dot status-${status} absolute -right-1 -bottom-1`}
-          style={size > 48 ? { width: 16, height: 16 } : undefined}
-        />
-      )}
+      {status && size <= 32 && <span className={`status-dot status-${status} absolute -right-1 -bottom-1`} />}
     </span>
   )
 }

@@ -7,6 +7,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { useChatScroll } from '@/hooks/use-chat-scroll'
+import dynamic from 'next/dynamic'
 import { AttachButton, MediaComposer, type SendMedia } from '@/components/chat/media/MediaComposer'
 import { MediaMessage } from '@/components/chat/media/MediaMessage'
 import { InteractiveButtons } from '@/components/chat/interactive/InteractiveMenu'
@@ -16,7 +17,6 @@ import { VoiceRecorder } from '@/components/chat/media/VoiceRecorder'
 import type { Attachment } from '@/lib/media/types'
 import { Avatar } from './avatar'
 import { BuddyLogo } from './buddy-logo'
-import { EmojiPanel } from './emoji-popover'
 import { RichText, isBigEmoji } from './rich-text'
 import { fluentUrl } from '@/lib/emoji'
 import { Dialog, MemberPicker } from './messenger-shell'
@@ -24,6 +24,16 @@ import { useShell } from './shell-context'
 import { STATUS_LABEL } from './status'
 import type { Message, Profile } from './types'
 import { SharedPostCard, type SharedPost } from '@/components/wall/SharedPostCard'
+
+// El selector (frimousse + datos de emojibase) se carga solo al abrir el panel.
+const EmojiPanel = dynamic(() => import('./emoji-popover').then((m) => m.EmojiPanel), {
+  ssr: false,
+  loading: () => (
+    <div className="aero-glass absolute bottom-full left-2 mb-2 flex h-[360px] w-[320px] max-w-[calc(100vw-24px)] items-center justify-center !bg-white/95 text-sm text-slate-400">
+      Cargando…
+    </div>
+  ),
+})
 
 function dayKey(iso: string) {
   return new Date(iso).toDateString()

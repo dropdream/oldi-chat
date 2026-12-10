@@ -1,10 +1,11 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { createClient } from '@/lib/supabase/client'
-import { PROFILE_COLUMNS, type ConversationSummary, type Profile } from './types'
+import { fetchContacts, fetchConversations } from './shell-data'
+import type { ConversationSummary, Profile } from './types'
 
 type ShellState = {
   me: Profile
@@ -27,58 +28,41 @@ export function useShell() {
   return ctx
 }
 
-type ConvRow = {
-  conversation: {
-    id: string
-    type: 'direct' | 'group'
-    name: string | null
-    place_id: string | null
-    last_message_at: string
-    conversation_members: { profile: Profile | null }[]
-  } | null
-}
-
-export function ShellProvider({ initialMe, children }: { initialMe: Profile; children: React.ReactNode }) {
+export function ShellProvider({
+  initialMe,
+  initialContacts,
+  initialConversations,
+  children,
+}: {
+  initialMe: Profile
+  initialContacts?: Profile[]
+  initialConversations?: ConversationSummary[]
+  children: React.ReactNode
+}) {
   const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
   const [me, setMe] = useState(initialMe)
-  const [contacts, setContacts] = useState<Profile[]>([])
-  const [conversations, setConversations] = useState<ConversationSummary[]>([])
-  const [conversationsLoaded, setConversationsLoaded] = useState(false)
+  const [contacts, setContacts] = useState<Profile[]>(initialContacts ?? [])
+  const [conversations, setConversations] = useState<ConversationSummary[]>(initialConversations ?? [])
+  const [conversationsLoaded, setConversationsLoaded] = useState(!!initialConversations)
   const [unread, setUnread] = useState<Set<string>>(new Set())
 
   const refreshContacts = useCallback(async () => {
-    const { data } = await supabase
-      .from('contacts')
-      .select(`contact:profiles!contacts_contact_id_fkey(${PROFILE_COLUMNS})`)
-      .eq('user_id', me.id)
-    setContacts(((data ?? []) as unknown as { contact: Profile | null }[]).flatMap((r) => (r.contact ? [r.contact] : [])))
+    setContacts(await fetchContacts(supabase, me.id))
   }, [supabase, me.id])
 
   const refreshConversations = useCallback(async () => {
-    const { data } = await supabase
-      .from('conversation_members')
-      .select(
-        `conversation:conversations(id, type, name, place_id, last_message_at, conversation_members(profile:profiles(${PROFILE_COLUMNS})))`,
-      )
-      .eq('user_id', me.id)
-    const list = ((data ?? []) as unknown as ConvRow[])
-      .flatMap((r) => (r.conversation ? [r.conversation] : []))
-      .map((c) => ({
-        id: c.id,
-        type: c.type,
-        name: c.name,
-        place_id: c.place_id,
-        last_message_at: c.last_message_at,
-        members: c.conversation_members.flatMap((m) => (m.profile ? [m.profile] : [])),
-      }))
-      .sort((a, b) => b.last_message_at.localeCompare(a.last_message_at))
-    setConversations(list)
+    setConversations(await fetchConversations(supabase, me.id))
     setConversationsLoaded(true)
   }, [supabase, me.id])
 
+  // Con datos del servidor no hace falta pedirlos de nuevo al montar.
+  const hasInitial = useRef(!!initialConversations)
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (hasInitial.current) {
+      hasInitial.current = false
+      return
+    }
     refreshContacts()
     refreshConversations()
   }, [refreshContacts, refreshConversations])

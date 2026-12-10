@@ -15,6 +15,7 @@ import { Suspense } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { MessengerShell } from '@/components/oldi/messenger-shell'
 import { ShellProvider } from '@/components/oldi/shell-context'
+import { fetchContacts, fetchConversations } from '@/components/oldi/shell-data'
 import { PROFILE_COLUMNS, type Profile } from '@/components/oldi/types'
 
 async function ShellLoader({ children }: { children: React.ReactNode }) {
@@ -23,11 +24,16 @@ async function ShellLoader({ children }: { children: React.ReactNode }) {
   const uid = claims?.claims?.sub
   if (!uid) redirect('/login?next=/app')
 
-  const { data: me } = await supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', uid).single()
+  // Perfil, contactos y conversaciones en paralelo: el shell llega ya poblado.
+  const [{ data: me }, contacts, conversations] = await Promise.all([
+    supabase.from('profiles').select(PROFILE_COLUMNS).eq('id', uid).single(),
+    fetchContacts(supabase, uid),
+    fetchConversations(supabase, uid),
+  ])
   if (!me) redirect('/login')
 
   return (
-    <ShellProvider initialMe={me as Profile}>
+    <ShellProvider initialMe={me as Profile} initialContacts={contacts} initialConversations={conversations}>
       <MessengerShell>{children}</MessengerShell>
     </ShellProvider>
   )

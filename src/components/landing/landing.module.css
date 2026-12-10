@@ -193,7 +193,7 @@
 .bento { display:grid; grid-auto-flow:dense; grid-template-columns:repeat(4,1fr); grid-auto-rows:minmax(230px,auto); gap:18px; }
 .bCard { position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; padding:24px; border-radius:26px; background:linear-gradient(180deg,#F5FAFF,#fff); border:1px solid #E2ECFB; transition:transform .25s, box-shadow .25s; }
 .bCard:hover { transform:translateY(-4px); box-shadow:0 24px 48px -22px rgba(11,95,255,.4); }
-.bCard h3 { margin:14px 0 6px; font-size:1.1rem; letter-spacing:-.01em; }
+.bCard h3 { font-weight:800; margin:14px 0 6px; font-size:1.1rem; letter-spacing:-.01em; }
 .bCard p { margin:0; color:var(--muted); line-height:1.55; font-size:.95rem; }
 .b_chat { grid-column:span 2; grid-row:span 2; background:linear-gradient(160deg,#0A3D91,#0B5FFF 60%,#2F7BFF); color:#fff; border:0; }
 .b_chat p { color:rgba(255,255,255,.9); }
@@ -251,7 +251,7 @@
 .soonCard { position:relative; padding:30px 26px; border-radius:26px; background:repeating-linear-gradient(135deg,#fff 0 14px,#F5FAFF 14px 28px); border:1.5px dashed #93C5FD; }
 .soonBadge { position:absolute; top:18px; right:18px; padding:5px 11px; border-radius:999px; font-size:.72rem; font-weight:800; letter-spacing:.04em; color:#fff; background:linear-gradient(135deg,#0A3D91,#0B5FFF); }
 .soonIcon { width:64px; height:64px; border-radius:20px; display:grid; place-items:center; font-size:2rem; background:#fff; box-shadow:0 14px 28px -12px rgba(11,95,255,.5); }
-.soonCard h3 { margin:18px 0 8px; font-size:1.15rem; }
+.soonCard h3 { font-weight:800; margin:18px 0 8px; font-size:1.15rem; }
 .soonCard p { margin:0; color:var(--muted); line-height:1.6; }
 
 /* glass testimonials */

@@ -25,7 +25,7 @@ export default async function Image() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={emoji} width={220} height={220} alt="" />
         <div style={{ fontSize: 120, fontWeight: 900, marginTop: 8 }}>Oldi Chat</div>
-        <div style={{ fontSize: 40, color: "#e0f2fe", marginTop: 12 }}>Mensajería con alma Frutiger Aero</div>
+        <div style={{ fontSize: 40, color: "#e0f2fe", marginTop: 12 }}>Messenger, reimaginado en 2026</div>
       </div>
     ),
     size,

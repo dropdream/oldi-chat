@@ -4,12 +4,12 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Oldi Chat",
     short_name: "Oldi Chat",
-    description: "Mensajería con alma Frutiger Aero.",
+    description: "Messenger reimaginado: chats, grupos, zumbidos y lugares cercanos.",
     start_url: "/app",
     scope: "/",
     display: "standalone",
-    background_color: "#dff3ff",
-    theme_color: "#2a9df4",
+    background_color: "#F5FAFF",
+    theme_color: "#0B5FFF",
     lang: "es",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

@@ -22,7 +22,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Oldi Chat",
   description:
-    "Oldi Chat: la mensajería de siempre con alma Frutiger Aero. Chats, grupos, zumbidos y lugares cercanos.",
+    "Oldi Chat: Messenger reimaginado para 2026. Chats en tiempo real, grupos, zumbidos y lugares cercanos.",
   applicationName: "Oldi Chat",
   icons: {
     icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2a9df4",
+  themeColor: "#0B5FFF",
   width: "device-width",
   initialScale: 1,
 };

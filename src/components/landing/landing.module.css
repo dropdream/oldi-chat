@@ -159,7 +159,7 @@
 }
 @media (max-width:620px) {
   .cards, .quotes { grid-template-columns:1fr; }
-  .fc1 { left:0; top:10px; }
+  .fc1 { left:0; top:-6px; }
   .fc2 { right:0; bottom:60px; }
   .winBody { grid-template-columns:1fr; }
   .side { display:none; }

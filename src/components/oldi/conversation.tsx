@@ -20,6 +20,7 @@ import { Dialog, MemberPicker } from './messenger-shell'
 import { useShell } from './shell-context'
 import { STATUS_LABEL } from './status'
 import type { Message, Profile } from './types'
+import { SharedPostCard, type SharedPost } from '@/components/wall/SharedPostCard'
 
 type RealtimeChannel = ReturnType<ReturnType<typeof createClient>['channel']>
 
@@ -379,6 +380,8 @@ function MessageRow({
               </div>
             )}
           </>
+        ) : m.kind === 'text' && (m.attachment as unknown as SharedPost | null)?.post_id ? (
+          <SharedPostCard shared={m.attachment as unknown as SharedPost} body={m.body} mine={mine} />
         ) : m.kind === 'sticker' ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={fluentUrl(m.body, true)} alt="Sticker" loading="lazy" className="size-28 drop-shadow-md" />

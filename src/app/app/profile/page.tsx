@@ -9,6 +9,7 @@ import { useSupabaseUpload } from '@/hooks/use-supabase-upload'
 import { Dropzone, DropzoneContent, DropzoneEmptyState } from '@/components/dropzone'
 import { Avatar } from '@/components/oldi/avatar'
 import { useShell } from '@/components/oldi/shell-context'
+import { ProfileWall } from '@/components/wall/ProfileWall'
 import { STATUSES, STATUS_LABEL, type Status } from '@/components/oldi/status'
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
@@ -129,6 +130,8 @@ export default function ProfilePage() {
             <LogOut className="size-4" /> Cerrar sesión
           </button>
         </div>
+
+        <ProfileWall userId={me.id} editable />
 
         <Card title="Imagen para mostrar">
           <Dropzone {...upload} className="!border-sky-300 !bg-white/60">

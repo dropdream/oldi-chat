@@ -82,7 +82,12 @@ export function ShellProvider({ initialMe, children }: { initialMe: Profile; chi
 
   // Tiempo real: estados de perfiles, nuevas membresías y mensajes (para orden y no leídos).
   useEffect(() => {
-    const channel = supabase
+    let cancelled = false
+    let channel: ReturnType<typeof supabase.channel> | null = null
+    // Realtime debe llevar el JWT del usuario para que RLS deje pasar los cambios.
+    supabase.realtime.setAuth().then(() => {
+      if (cancelled) return
+      channel = supabase
       .channel(`shell:${me.id}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles' }, (payload) => {
         const p = payload.new as Profile
@@ -116,8 +121,10 @@ export function ShellProvider({ initialMe, children }: { initialMe: Profile; chi
         }
       })
       .subscribe()
+    })
     return () => {
-      supabase.removeChannel(channel)
+      cancelled = true
+      if (channel) supabase.removeChannel(channel)
     }
   }, [supabase, me.id, refreshConversations])
 

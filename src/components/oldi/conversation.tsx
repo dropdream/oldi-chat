@@ -63,7 +63,10 @@ export function Conversation({ conversationId }: { conversationId: string }) {
         setLoading(false)
       })
 
-    const channel = supabase
+    let channel: RealtimeChannel | null = null
+    supabase.realtime.setAuth().then(() => {
+      if (cancelled) return
+      channel = supabase
       .channel(`conv:${conversationId}`)
       .on(
         'postgres_changes',
@@ -81,10 +84,11 @@ export function Conversation({ conversationId }: { conversationId: string }) {
         if (payload.user_id !== me.id) setTyping((cur) => ({ ...cur, [payload.user_id]: Date.now() }))
       })
       .subscribe()
-    channelRef.current = channel
+      channelRef.current = channel
+    })
     return () => {
       cancelled = true
-      supabase.removeChannel(channel)
+      if (channel) supabase.removeChannel(channel)
       channelRef.current = null
     }
   }, [supabase, conversationId, me.id, markRead, shake, refreshConversations])

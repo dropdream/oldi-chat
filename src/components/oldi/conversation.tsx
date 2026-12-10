@@ -216,8 +216,8 @@ export function Conversation({ conversationId }: { conversationId: string }) {
       <div className="aero-glass flex min-h-0 flex-1 flex-col overflow-hidden !rounded-none md:!rounded-2xl">
         {/* Barra de título */}
         <header className="aero-titlebar flex items-center gap-3 px-3 py-2.5">
-          <Link href="/app" className="md:hidden" aria-label="Volver">
-            <ArrowLeft className="size-5" />
+          <Link href="/app" className="-ml-2.5 flex size-11 items-center justify-center rounded-xl hover:bg-white/15 md:hidden" aria-label="Volver">
+            <ArrowLeft className="size-6" />
           </Link>
           <Avatar url={other?.avatar_url} name={other?.display_name} seed={other?.username} group={conv?.type === 'group'} size={36} status={other?.status} />
           <div className="min-w-0 flex-1">
@@ -313,8 +313,8 @@ export function Conversation({ conversationId }: { conversationId: string }) {
               <textarea
                 ref={inputRef}
                 rows={1}
-                className="aero-input max-h-32 min-h-[44px] flex-1 resize-none"
-                placeholder="Escribe un mensaje…"
+                className="aero-input max-h-32 min-h-[44px] flex-1 resize-none !rounded-[14px] placeholder:whitespace-nowrap"
+                placeholder="Mensaje…"
                 value={text}
                 onChange={(e) => onType(e.target.value)}
                 onPaste={(e) => {
@@ -334,7 +334,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
             )}
             <VoiceRecorder conversationId={conversationId} onSend={sendMedia} onRecordingChange={setRecording} />
             {!recording && (
-              <button type="submit" className="aero-btn size-11 !p-0" disabled={!text.trim()} aria-label="Enviar" title="Enviar">
+              <button type="submit" className="aero-btn size-11 !rounded-[14px] !p-0" disabled={!text.trim()} aria-label="Enviar" title="Enviar">
                 <Send className="size-4" />
               </button>
             )}

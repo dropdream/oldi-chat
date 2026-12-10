@@ -33,9 +33,11 @@ export function MessengerShell({ children }: { children: React.ReactNode }) {
   const isHome = pathname === '/app'
   // Móvil: en /app sin conversación se muestra la lista; en lo demás, el contenido.
   const mobileShowsList = isHome && !openConv
+  // Móvil con chat abierto: la conversación ocupa toda la pantalla (sin barra inferior).
+  const chatOpen = isHome && !!openConv
 
   return (
-    <div className="aero-sky flex h-svh w-full overflow-hidden text-aero-text">
+    <div className="aero-sky flex h-dvh w-full overflow-hidden text-aero-text">
       {/* Barra lateral delgada (desktop) */}
       <nav className="hidden w-14 shrink-0 flex-col items-center gap-2 border-r border-white/60 bg-white/50 py-3 backdrop-blur-xl md:flex">
         <BuddyLogo size={30} className="mb-2" />
@@ -66,12 +68,12 @@ export function MessengerShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Área principal */}
-      <main className={cn('min-w-0 flex-1 flex-col pb-14 md:pb-0', mobileShowsList ? 'hidden md:flex' : 'flex')}>
+      <main className={cn('min-w-0 flex-1 flex-col md:pb-0', chatOpen ? 'pb-0' : 'pb-[calc(3.5rem+env(safe-area-inset-bottom))]', mobileShowsList ? 'hidden md:flex' : 'flex')}>
         {children}
       </main>
 
       {/* Barra inferior (móvil) */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-14 items-stretch border-t border-white/70 bg-white/80 backdrop-blur-xl md:hidden">
+      <nav className={cn('fixed inset-x-0 bottom-0 z-40 h-[calc(3.5rem+env(safe-area-inset-bottom))] items-stretch border-t border-white/70 bg-white/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden', chatOpen ? 'hidden' : 'flex')}>
         <MobileTab href="/app" label="Chats" active={isHome}>
           <MessageCircle className="size-5" />
         </MobileTab>

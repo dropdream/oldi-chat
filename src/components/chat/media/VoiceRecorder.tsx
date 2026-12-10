@@ -122,7 +122,7 @@ export function VoiceRecorder({
           type="button"
           title="Nota de voz (clic o mantén pulsado)"
           aria-label="Grabar nota de voz"
-          className="aero-btn aero-btn-ghost size-11 !p-0"
+          className="aero-btn aero-btn-ghost size-11 !rounded-[14px] !p-0"
           onPointerDown={() => {
             pressAt.current = Date.now()
             // Mantener pulsado: al soltar tras HOLD_MS se envía; un clic corto deja grabando.

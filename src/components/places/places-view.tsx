@@ -28,6 +28,16 @@ function distanceM(a: LatLon, b: LatLon) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+function timeAgo(iso: string) {
+  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (min < 1) return "hace un momento";
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `hace ${h} h`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "hace 1 día" : `hace ${d} días`;
+}
+
 export default function PlacesView() {
   const supabase = useMemo(() => createClient(), []);
   const [me, setMe] = useState<LatLon | null>(null);
@@ -52,18 +62,23 @@ export default function PlacesView() {
   const started = useRef(false);
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const showToast = useCallback((msg: string) => {
+  const showToast = useCallback((msg: string, ms = 3000) => {
     setToast(msg);
     if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 3000);
+    toastTimer.current = setTimeout(() => setToast(null), ms);
   }, []);
 
-  const search = useCallback(async (at: LatLon, r: number) => {
+  // Lugares desde Supabase; la función consulta OpenStreetMap solo en zonas nuevas, en la primera búsqueda
+  // del usuario o con «Buscar acá» (mode 'refresh', limitado a la zona visible).
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const search = useCallback(async (at: LatLon, r: number, mode: "auto" | "refresh" = "auto", area?: Bounds | null) => {
     const id = ++reqId.current;
     setLoading(true);
-    showToast("Buscando lugares cerca…");
+    showToast(mode === "refresh" ? "Actualizando lugares de esta zona…" : "Buscando lugares cerca…", 60000);
     setSearchCenter(at);
-    const { data, error } = await supabase.functions.invoke("places-nearby", { body: { lat: at.lat, lon: at.lon, radius: r } });
+    const { data, error } = await supabase.functions.invoke("places-nearby", {
+      body: { lat: at.lat, lon: at.lon, radius: r, mode, ...(mode === "refresh" && area ? { bounds: area } : {}) },
+    });
     if (id !== reqId.current) return;
     setLoading(false);
     if (error || !data) {
@@ -71,7 +86,10 @@ export default function PlacesView() {
       return;
     }
     setPlaces(data.places as Place[]);
-    if (data.partial) showToast("Algunas zonas aún se están cargando; pulsa «Buscar aquí» en unos segundos.");
+    setUpdatedAt(data.updatedAt ?? null);
+    if (data.notice) showToast(data.notice, 4000);
+    else if (data.partial) showToast("OpenStreetMap no respondió para parte de la zona; mostramos lo que ya teníamos.", 4000);
+    else setToast(null);
   }, [supabase, showToast]);
 
   const loadEvents = useCallback(async () => {
@@ -220,6 +238,9 @@ export default function PlacesView() {
                 </select>
                 <span className="ml-auto text-xs text-[var(--pl-muted)]">{markers.length} de {visible.length} en el mapa</span>
               </div>
+              <p className="text-[11px] text-[var(--pl-muted)]">
+                Lugares de OpenStreetMap{updatedAt && <> · actualizado {timeAgo(updatedAt)}</>}
+              </p>
             </>
           )}
         </div>
@@ -293,8 +314,8 @@ export default function PlacesView() {
       {/* Controles flotantes */}
       <div className="absolute right-3 top-3 z-[400] flex flex-col items-end gap-2 md:right-4 md:top-4">
         {(movedFar || loading) && (
-          <button className="pl-btn" disabled={loading} onClick={() => search(viewCenter, radius)}>
-            <RefreshCw size={15} className={loading ? "animate-spin" : ""} /> Buscar aquí
+          <button className="pl-btn" disabled={loading} onClick={() => search(viewCenter, radius, "refresh", bounds)}>
+            <RefreshCw size={15} className={loading ? "animate-spin" : ""} /> {loading ? "Actualizando…" : "Buscar acá"}
           </button>
         )}
         <button

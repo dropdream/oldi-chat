@@ -72,7 +72,7 @@ export default function PlacesMap({
   return (
     <MapContainer center={[center.lat, center.lon]} zoom={15} zoomControl={false} className="h-full w-full">
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <Controller center={center} flyTo={flyTo} onMoved={onMoved} />

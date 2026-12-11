@@ -68,13 +68,12 @@ export default function PlacesView() {
     toastTimer.current = setTimeout(() => setToast(null), ms);
   }, []);
 
-  // Lugares desde Supabase; la función consulta OpenStreetMap solo en zonas nuevas, en la primera búsqueda
-  // del usuario o con «Buscar acá» (mode 'refresh', limitado a la zona visible).
+  // Lugares desde Supabase (importados de OpenStreetMap). «Buscar acá» vuelve a consultar en el centro de la vista.
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const search = useCallback(async (at: LatLon, r: number, mode: "auto" | "refresh" = "auto", area?: Bounds | null) => {
     const id = ++reqId.current;
     setLoading(true);
-    showToast(mode === "refresh" ? "Actualizando lugares de esta zona…" : "Buscando lugares cerca…", 60000);
+    showToast(mode === "refresh" ? "Buscando lugares en esta zona…" : "Buscando lugares cerca…", 60000);
     setSearchCenter(at);
     const { data, error } = await supabase.functions.invoke("places-nearby", {
       body: { lat: at.lat, lon: at.lon, radius: r, mode, ...(mode === "refresh" && area ? { bounds: area } : {}) },
@@ -315,7 +314,7 @@ export default function PlacesView() {
       <div className="absolute right-3 top-3 z-[400] flex flex-col items-end gap-2 md:right-4 md:top-4">
         {(movedFar || loading) && (
           <button className="pl-btn" disabled={loading} onClick={() => search(viewCenter, radius, "refresh", bounds)}>
-            <RefreshCw size={15} className={loading ? "animate-spin" : ""} /> {loading ? "Actualizando…" : "Buscar acá"}
+            <RefreshCw size={15} className={loading ? "animate-spin" : ""} /> {loading ? "Buscando…" : "Buscar acá"}
           </button>
         )}
         <button

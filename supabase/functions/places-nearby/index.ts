@@ -1,6 +1,10 @@
-// Edge Function: lugares cercanos. Supabase primero; Overpass (OpenStreetMap) solo para:
-//  1) celdas nunca consultadas, 2) la primera búsqueda de cada usuario (refresca su zona),
-//  3) mode='refresh' («Buscar acá»), con límite de 30 min por celda y 10 refrescos por usuario y hora.
+// Edge Function: lugares cercanos, solo desde Supabase (RPC places_near, PostGIS). Los lugares de Chile se
+// importan del extracto de OpenStreetMap de Geofabrik (scripts/places/README.md).
+// «Buscar acá» (mode='refresh') vuelve a consultar Supabase en el centro del área visible.
+//
+// Overpass queda detrás del flag OVERPASS_ENABLED (secreto de la función; desactivado): overpass-api.de
+// bloqueó nuestras IPs. Si se reactiva, consulta: 1) celdas nunca vistas, 2) la primera búsqueda de cada
+// usuario, 3) «Buscar acá», con límite de 30 min por celda y 10 refrescos por usuario y hora.
 // Se despliega con --no-verify-jwt: el usuario se identifica aquí con auth.getUser(JWT del header).
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -10,6 +14,7 @@ const CORS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+const OVERPASS_ENABLED = Deno.env.get("OVERPASS_ENABLED") === "true";
 const CELL = 0.01; // grados (~1 km)
 const RECENT_MS = 30 * 60 * 1000; // «Buscar acá» no re-consulta celdas refrescadas hace < 30 min
 const MAX_REFRESH_PER_HOUR = 10;
@@ -36,13 +41,6 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const cellKey = (i: number, j: number) => `${(i * CELL).toFixed(2)}:${(j * CELL).toFixed(2)}`;
-
-function haversine(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const R = 6371000, rad = Math.PI / 180;
-  const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(a));
-}
 
 function buildQuery(b: Box) {
   const bb = `(${b.s},${b.w},${b.n},${b.e})`;
@@ -187,7 +185,9 @@ Deno.serve(async (req) => {
   let toRefresh: Cell[];
   let notice: string | null = null;
   let firstSearch = false;
-  if (mode === "refresh") {
+  if (!OVERPASS_ENABLED) {
+    toRefresh = [];
+  } else if (mode === "refresh") {
     // Área visible del mapa, acotada al radio y a ~5 km, sin celdas refrescadas hace < 30 min.
     const b = body.bounds;
     let box: Box = area;
@@ -257,15 +257,10 @@ Deno.serve(async (req) => {
     await sb.from("place_refresh_log").insert({ user_id: userId, cells: refreshedCells.length });
   }
 
-  const { data: rows, error } = await sb.from("places").select("*")
-    .gte("lat", area.s).lte("lat", area.n).gte("lon", area.w).lte("lon", area.e).limit(2000);
+  const { data: rows, error } = await sb.rpc("places_near", { lat, lon, radius_m: radius, max_rows: 500 });
   if (error) return json({ error: error.message }, 500);
-
-  const places = (rows ?? [])
-    .map((p) => ({ ...p, distance: Math.round(haversine(lat, lon, p.lat, p.lon)), upcoming_events: 0 }))
-    .filter((p) => p.distance <= radius)
-    .sort((a, b) => a.distance - b.distance)
-    .slice(0, 500);
+  const places = ((rows ?? []) as { id: string; distance: number }[]).map((p) => ({ ...p, upcoming_events: 0 }));
+  if (mode === "refresh" && !OVERPASS_ENABLED && places.length === 0) notice = "No hay lugares guardados en esta zona.";
 
   if (places.length) {
     const { data: evs } = await sb.from("events").select("place_id")
@@ -279,7 +274,7 @@ Deno.serve(async (req) => {
   // Fecha de la celda del centro (para «actualizado hace X»).
   const updatedAt = fetchedAt.get(cellKey(Math.floor(lat / CELL), Math.floor(lon / CELL))) ?? null;
   return json({
-    places, radius, partial: overpassFailed > 0, source, refreshedCells, updatedAt, notice, mode, firstSearch,
+    places, radius, overpass: OVERPASS_ENABLED, partial: overpassFailed > 0, source, refreshedCells, updatedAt, notice, mode, firstSearch,
     overpassQueries: groupCells(toRefresh).length, errors, mirrorErrors,
   });
 });

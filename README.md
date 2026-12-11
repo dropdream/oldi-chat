@@ -38,7 +38,7 @@
 - Encuestas y sorteos también en el muro.
 
 **Lugares y personas**
-- **Lugares** cercanos en un mapa (OpenStreetMap vía Overpass, renderizado con Leaflet).
+- **Lugares** cercanos en un mapa (datos de OpenStreetMap importados a Supabase, renderizado con Leaflet).
 - **Eventos** en un lugar, con **chat grupal** del evento al que te puedes unir.
 - **Personas cerca**: opt-in, con ubicación redondeada a 2 decimales (~1 km) y que expira a las 24 h.
 - **Intereses y grupos sugeridos**: define tus intereses en el perfil; los grupos también definen los suyos (opción "Intereses del grupo" en el chat grupal) y la tarjeta "Grupos para ti" sugiere grupos afines para unirte (RPCs `suggested_groups`, `join_suggested_group`, `set_group_interests`).
@@ -110,9 +110,10 @@ Helpers de seguridad: **`is_member(conv)`** (membresía de una conversación, us
 - **`chat-media`**: bucket **privado** (hasta 50 MB por archivo, tipos MIME permitidos incluidos imagen, video y audio); las políticas de lectura y subida exigen ser miembro de la conversación (`is_member`) según la carpeta `<conversation_id>/…`.
 
 ### Edge Function `places-nearby`
-- Recibe `lat`, `lon` y `radius` (100–3000 m) y devuelve los lugares cercanos con distancia.
-- Consulta **Overpass** (OpenStreetMap) por **celdas de ~1 km** (0,01°) y **cachea** los resultados en `places` y `place_cache_cells` (vigencia de 7 días).
-- Usa varios **mirrors** de Overpass con peticiones «hedged»: lanza el siguiente si el anterior tarda más de 5 s o falla, y gana el primero válido.
+- Recibe `lat`, `lon`, `radius` (100–3000 m) y `mode` (`auto` | `refresh` para «Buscar acá»); identifica al usuario por su JWT.
+- Lee **solo de Supabase** con la RPC `places_near` (PostGIS: columna `geography` + índice GIST, ~30 ms en Santiago centro).
+- Los lugares de Chile (~25 k: restaurantes, cafés, bares, parques, museos…) se **importan** del extracto oficial de OpenStreetMap de Geofabrik; ver [`scripts/places/README.md`](scripts/places/README.md) para re-importar cada mes.
+- El acceso a **Overpass** queda detrás del secreto `OVERPASS_ENABLED=true` (desactivado: overpass-api.de bloqueó nuestras IPs). Si se activa, solo consulta celdas nuevas, la primera búsqueda de cada usuario y «Buscar acá» (30 min por celda, 10 por usuario y hora), un mirror a la vez.
 
 ### Migraciones
 Todo el esquema vive en [`supabase/migrations/`](supabase/migrations) (esquema inicial, contactos y avatares, medios, encuestas y sorteos, muro, personas cerca…). Se aplica con `supabase db push`.
@@ -129,8 +130,8 @@ flowchart LR
   U <-->|postgres_changes + broadcast| R[Realtime]
   U -->|subida / descarga| S[Storage: avatars, chat-media]
   U -->|invoke| E[Edge Function places-nearby]
-  E -->|cache por celdas| P
-  E -->|consulta| O[(Overpass / OpenStreetMap)]
+  E -->|places_near PostGIS| P
+  G[(Extracto OSM de Geofabrik)] -.->|import mensual| P
   P -->|publicación supabase_realtime| R
 ```
 

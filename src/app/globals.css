@@ -337,3 +337,15 @@ body {
   outline: none;
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px #0b5fff;
 }
+
+/* "Estoy escuchando": nota animada y desplazamiento horizontal suave si el texto no cabe. */
+@keyframes np-note { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-2px) rotate(6deg); } }
+@keyframes np-marquee {
+  0%, 15% { transform: translateX(0); }
+  85%, 100% { transform: translateX(var(--np-shift, 0)); }
+}
+.np-note { animation: np-note 1.4s ease-in-out infinite; }
+.np-marquee { animation: np-marquee var(--np-dur, 8s) linear infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .np-note, .np-marquee { animation: none; }
+}

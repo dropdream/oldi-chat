@@ -10,6 +10,7 @@ import { useShell } from '@/components/oldi/shell-context'
 import { PROFILE_COLUMNS, type Message, type Profile } from '@/components/oldi/types'
 import { createClient } from '@/lib/supabase/client'
 import { getNickname } from '@/components/contacts/contact-meta'
+import { useNowPlayingReporter } from '@/components/music/useNowPlayingReporter'
 import { useMentionWatcher } from '@/components/social/useMentionWatcher'
 import { useRequestWatcher } from '@/components/social/useRequestWatcher'
 
@@ -57,6 +58,7 @@ export function GlobalNotifier() {
   const blocked = useRef(new Set<string>())
   useRequestWatcher()
   useMentionWatcher()
+  useNowPlayingReporter()
 
   useEffect(() => {
     data.current = { contacts, conversations }

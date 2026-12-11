@@ -3,6 +3,7 @@
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
+import { NowPlayingLine } from '@/components/music/NowPlayingLine'
 import { ContactMenu } from '@/components/contacts/ContactMenu'
 import { useDisplayName } from '@/components/contacts/contact-meta'
 import { Avatar } from '@/components/oldi/avatar'
@@ -54,6 +55,7 @@ function ProfileView({ profile, self, meId }: { profile: PublicProfile; self: bo
                 {shown !== profile.display_name && <>{profile.display_name} · </>}@{profile.username}
               </p>
               {profile.personal_message && <p className="mt-1 truncate text-sm text-white/90">{profile.personal_message}</p>}
+              <NowPlayingLine userId={profile.id} className="mt-1 text-sm text-white" />
             </div>
             {!self && <ContactMenu person={profile} variant="header" />}
           </div>

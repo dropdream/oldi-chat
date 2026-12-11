@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ContactMenu } from '@/components/contacts/ContactMenu'
 import { getNickname, useContactMeta, useDisplayName, useNameTitle } from '@/components/contacts/contact-meta'
+import { NowPlayingLine, trackText } from '@/components/music/NowPlayingLine'
+import { getNowPlaying, useNowPlaying, useNowPlayingTick } from '@/components/music/now-playing-store'
 import { RequestsList } from '@/components/social/RequestsSection'
 import { sendRequest, useRequests } from '@/components/social/requests'
 
@@ -354,6 +356,7 @@ function ContactsColumn({ tab, setTab, compact, onToggle }: { tab: Tab; setTab: 
 
   const nameOf = useDisplayName()
   const titleOf = useNameTitle()
+  useNowPlayingTick() // re-renderiza el tooltip del modo compacto cuando cambia lo que suena
   const compactRow = (p: Profile) => {
     const convId = directByPerson.get(p.id)
     return (
@@ -361,7 +364,8 @@ function ContactsColumn({ tab, setTab, compact, onToggle }: { tab: Tab; setTab: 
         key={p.id}
         type="button"
         title={`${titleOf(p)}
-${statusLine(p.status, p.personal_message)}`}
+${statusLine(p.status, p.personal_message)}${getNowPlaying(p.id) ? `
+🎵 ${trackText(getNowPlaying(p.id)!)}` : ''}`}
         aria-label={`Abrir chat con ${nameOf(p.id, p.display_name)}`}
         onClick={() => openPerson(p.id)}
         className={cn('relative rounded-xl p-1 hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:outline-none', !!openConv && convId === openConv && 'bg-white shadow-sm', p.status === 'offline' && 'opacity-60')}
@@ -546,6 +550,7 @@ function PersonRow({ p, active, unread, onClick }: { p: Profile; active: boolean
   const nameOf = useDisplayName()
   const titleOf = useNameTitle()
   const shown = nameOf(p.id, p.display_name)
+  const np = useNowPlaying(p.id)
   return (
     <div data-contact-row className="group relative flex items-center">
       <button
@@ -561,10 +566,17 @@ function PersonRow({ p, active, unread, onClick }: { p: Profile; active: boolean
             {blocked.has(p.id) && <span className="ml-1.5 text-xs font-semibold text-red-600">· bloqueado</span>}
           </div>
           {/* Estado y mensaje personal en su propia línea (antes iban tras el nombre y el truncado los ocultaba). */}
-          <div title={statusLine(p.status, p.personal_message)} className="truncate text-xs leading-4">
-            <span className={cn('font-medium', STATUS_TEXT[p.status])}>{STATUS_LABEL[p.status]}</span>
-            {p.personal_message && <span className="text-slate-500 italic"> · {p.personal_message}</span>}
-          </div>
+          {np ? (
+            <div className="flex min-w-0 items-center gap-1 text-xs leading-4">
+              <span className={cn('shrink-0 font-medium', STATUS_TEXT[p.status])}>{STATUS_LABEL[p.status]} ·</span>
+              <NowPlayingLine track={np} className="text-slate-600" />
+            </div>
+          ) : (
+            <div title={statusLine(p.status, p.personal_message)} className="truncate text-xs leading-4">
+              <span className={cn('font-medium', STATUS_TEXT[p.status])}>{STATUS_LABEL[p.status]}</span>
+              {p.personal_message && <span className="text-slate-500 italic"> · {p.personal_message}</span>}
+            </div>
+          )}
         </div>
         {unread && <span className="size-2 rounded-full bg-aero-blue" />}
       </button>

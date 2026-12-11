@@ -25,6 +25,8 @@ import { useShell } from './shell-context'
 import { STATUS_LABEL } from './status'
 import type { Message, Profile } from './types'
 import { SharedPostCard, type SharedPost } from '@/components/wall/SharedPostCard'
+import { NowPlayingLine } from '@/components/music/NowPlayingLine'
+import { useNowPlaying } from '@/components/music/now-playing-store'
 import { ContactMenu } from '@/components/contacts/ContactMenu'
 import { unblockUser, useContactMeta, useDisplayName } from '@/components/contacts/contact-meta'
 import { FriendshipButton } from '@/components/social/FriendshipButton'
@@ -95,6 +97,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
 
   const membersById = useMemo(() => new Map((conv?.members ?? []).map((m) => [m.id, m])), [conv])
   const other = conv?.type === 'direct' ? conv.members.find((m) => m.id !== me.id) : undefined
+  const otherNp = useNowPlaying(other?.id)
 
   // Zumbido recibido/enviado: sacudida (o destello de borde con prefers-reduced-motion), sonido propio y vibración.
   // Como máximo uno cada 10 s (el mensaje del chat sí se conserva siempre).
@@ -326,7 +329,14 @@ export function Conversation({ conversationId }: { conversationId: string }) {
                     <>
                       {title !== other.display_name && <>{other.display_name} @{other.username} · </>}
                       {STATUS_LABEL[other.status]}
-                      {other.personal_message && <i className="opacity-85"> · {other.personal_message}</i>}
+                      {otherNp ? (
+                        <>
+                          {' · '}
+                          <NowPlayingLine track={otherNp} className="align-bottom text-white/90" />
+                        </>
+                      ) : (
+                        other.personal_message && <i className="opacity-85"> · {other.personal_message}</i>
+                      )}
                     </>
                   )
                   : ''}

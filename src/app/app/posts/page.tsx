@@ -4,6 +4,7 @@ import { useShell } from '@/components/oldi/shell-context'
 import { Composer } from '@/components/wall/Composer'
 import { FeedSidebar, SortPanel, useFeedSort } from '@/components/wall/FeedColumns'
 import { FeedList } from '@/components/wall/FeedList'
+import { MentionsFeed } from '@/components/wall/MentionsFeed'
 
 export default function PostsPage() {
   const { me } = useShell()
@@ -20,7 +21,7 @@ export default function PostsPage() {
             <SortPanel sort={sort} onChange={setSort} variant="chips" />
           </div>
           <Composer userId={me.id} />
-          <FeedList sort={sort} />
+          {sort === 'menciones' ? <MentionsFeed /> : <FeedList sort={sort} />}
         </div>
         <FeedSidebar />
       </div>

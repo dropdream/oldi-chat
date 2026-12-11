@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { categoryEmoji, categoryLabel } from '@/components/places/categories'
 import { createClient } from '@/lib/supabase/client'
 import type { FeedSort } from './FeedList'
+import { useUnseenMentions } from '@/components/social/mentions-store'
 import { Card, km, useLocation } from './WallSidebar'
 
 const OPTIONS: { value: FeedSort; label: string }[] = [
@@ -14,6 +15,7 @@ const OPTIONS: { value: FeedSort; label: string }[] = [
   { value: 'nuevos', label: 'Más nuevos primero' },
   { value: 'viejos', label: 'Más viejos primero' },
   { value: 'seguidos', label: 'Seguidos' },
+  { value: 'menciones', label: 'Menciones' },
 ]
 const STORE = 'oldi:feed-orden'
 
@@ -36,12 +38,15 @@ export function useFeedSort(): [FeedSort, (s: FeedSort) => void] {
   }, [])
   const sort: FeedSort = isSort(fromUrl) ? fromUrl : isSort(stored) ? stored : 'relevancia'
   const set = (s: FeedSort) => {
-    try {
-      localStorage.setItem(STORE, s)
-    } catch {
-      // ignorar
+    // «Menciones» es una vista puntual: no se guarda como orden por defecto del feed.
+    if (s !== 'menciones') {
+      try {
+        localStorage.setItem(STORE, s)
+      } catch {
+        // ignorar
+      }
+      setStored(s)
     }
-    setStored(s)
     const next = new URLSearchParams(params.toString())
     next.set('orden', s)
     router.replace(`${pathname}?${next.toString()}`, { scroll: false })
@@ -51,6 +56,13 @@ export function useFeedSort(): [FeedSort, (s: FeedSort) => void] {
 
 // Columna izquierda (escritorio): radios. En móvil: chips horizontales arriba.
 export function SortPanel({ sort, onChange, variant }: { sort: FeedSort; onChange: (s: FeedSort) => void; variant: 'radios' | 'chips' }) {
+  const unseen = useUnseenMentions()
+  const badge = (v: FeedSort) =>
+    v === 'menciones' && unseen > 0 ? (
+      <span aria-label={`${unseen} menciones nuevas`} className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] leading-5 font-bold text-white">
+        {unseen}
+      </span>
+    ) : null
   return variant === 'radios' ? (
       <fieldset className="rounded-2xl border border-white/70 bg-white/60 p-4 shadow-sm backdrop-blur-xl">
         <legend className="sr-only">Ordenar publicaciones</legend>
@@ -63,6 +75,7 @@ export function SortPanel({ sort, onChange, variant }: { sort: FeedSort; onChang
             >
               <input type="radio" name="orden" value={o.value} checked={sort === o.value} onChange={() => onChange(o.value)} className="accent-blue-600" />
               {o.label}
+              {badge(o.value)}
             </label>
           ))}
         </div>
@@ -81,6 +94,7 @@ export function SortPanel({ sort, onChange, variant }: { sort: FeedSort; onChang
             }`}
           >
             {o.label}
+            {badge(o.value)}
           </button>
         ))}
       </div>

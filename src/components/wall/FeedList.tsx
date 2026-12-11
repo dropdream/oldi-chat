@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { PostCard } from './PostCard'
 import { POST_SELECT, type WallPost } from './wall-utils'
 
-export type FeedSort = 'relevancia' | 'nuevos' | 'viejos' | 'seguidos'
+export type FeedSort = 'relevancia' | 'nuevos' | 'viejos' | 'seguidos' | 'menciones'
 const PAGE = 20
 
 // Feed global ordenado por la RPC feed_posts (ids) e hidratado con POST_SELECT. «Cargar más» pagina por offset.
@@ -18,7 +18,7 @@ export function FeedList({ sort }: { sort: FeedSort }) {
 
   const fetchPage = useCallback(
     async (offset: number) => {
-      const { data: ids } = await supabase.rpc('feed_posts', { sort, page_size: PAGE, page_offset: offset })
+      const { data: ids } = await supabase.rpc('feed_posts', { sort: sort === 'menciones' ? 'relevancia' : sort, page_size: PAGE, page_offset: offset })
       const list = ((ids ?? []) as { id: string }[]).map((r) => r.id)
       if (list.length === 0) return { rows: [] as WallPost[], full: false }
       const { data } = await supabase.from('posts').select(POST_SELECT).in('id', list)

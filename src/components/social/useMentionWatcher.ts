@@ -5,6 +5,7 @@ import { useEffect, useMemo } from 'react'
 import { getNickname } from '@/components/contacts/contact-meta'
 import { useShell } from '@/components/oldi/shell-context'
 import { createClient } from '@/lib/supabase/client'
+import { reloadUnseenMentions } from './mentions-store'
 
 type Author = { id: string; username: string; display_name: string; avatar_url: string | null; status: string }
 const AUTHOR = 'id, username, display_name, avatar_url, status'
@@ -24,6 +25,8 @@ export function useMentionWatcher() {
     let channel: ReturnType<typeof supabase.channel> | null = null
     const notify = (sender: Author, what: 'una publicación' | 'un comentario', body: string, postId: string) => {
       if (cancelled) return
+      void reloadUnseenMentions() // actualiza el badge de «Menciones»
+      window.dispatchEvent(new CustomEvent('oldi:mention')) // la pestaña «Menciones» abierta se refresca
       const name = getNickname(sender.id) ?? sender.display_name
       window.dispatchEvent(
         new CustomEvent('oldi:notice', {

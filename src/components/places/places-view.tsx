@@ -107,22 +107,17 @@ export default function PlacesView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [lugarPlace, setLugarPlace] = useState<Place | null>(null);
   useEffect(() => {
-    if (!lugarId || lugarDone.current || places.length === 0) return;
+    if (!lugarId || lugarDone.current) return;
     lugarDone.current = true;
-    const found = places.find((p) => p.id === lugarId);
-    if (found) {
-      setSelectedId(found.id);
-      setFlyTo({ lat: found.lat, lon: found.lon });
-      return;
-    }
     supabase.from("places").select("id, name, category, lat, lon, address, tags").eq("id", lugarId).maybeSingle().then(({ data }) => {
       if (!data) return;
-      setPlaces((cur) => [...cur, { ...(data as Place), distance: 0, upcoming_events: 0 }]);
+      setLugarPlace({ ...(data as Place), distance: 0, upcoming_events: 0 });
       setSelectedId(data.id);
       setFlyTo({ lat: data.lat, lon: data.lon });
     });
-  }, [lugarId, places, supabase]);
+  }, [lugarId, supabase]);
 
   const origin = me ?? searchCenter;
   const visible = useMemo(() => {
@@ -152,7 +147,7 @@ export default function PlacesView() {
     return sel && !top.includes(sel) ? [...top, sel] : top;
   }, [visible, bounds, viewCenter, selectedId]);
 
-  const selected = visible.find((p) => p.id === selectedId) ?? places.find((p) => p.id === selectedId) ?? null;
+  const selected = visible.find((p) => p.id === selectedId) ?? places.find((p) => p.id === selectedId) ?? (lugarPlace?.id === selectedId ? lugarPlace : null);
   const selectedFull = selected ? { ...selected, distance: Math.round(distanceM(origin, selected)) } : null;
 
   const nearbyEvents = useMemo(

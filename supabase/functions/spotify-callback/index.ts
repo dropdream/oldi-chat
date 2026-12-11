@@ -23,7 +23,13 @@ Deno.serve(async (req) => {
     headers: { Authorization: spotifyBasic(), "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: SPOTIFY_REDIRECT, code_verifier: st.code_verifier }),
   });
-  if (!tokenRes.ok) return back("music=error&reason=token_exchange");
+  if (!tokenRes.ok) {
+    // Motivo legible para la UI (sin filtrar secretos): redirect URI no registrada, client mal configurado u otro.
+    const err = (await tokenRes.json().catch(() => ({}))) as { error?: string; error_description?: string };
+    const desc = `${err.error ?? ""} ${err.error_description ?? ""}`.toLowerCase();
+    const reason = desc.includes("redirect") ? "redirect_uri" : desc.includes("invalid_client") ? "invalid_client" : "token_exchange";
+    return back(`music=error&reason=${reason}`);
+  }
   const tok = (await tokenRes.json()) as { access_token: string; refresh_token?: string };
   if (!tok.refresh_token) return back("music=error&reason=no_refresh_token");
 

@@ -11,7 +11,11 @@ type Status = {
   spotify: { configured: boolean; connected: boolean }
 }
 
+const REDIRECT_URI = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/spotify-callback`
+
 const REASONS: Record<string, string> = {
+  redirect_uri: `Spotify no reconoce la dirección de retorno de Oldi Chat (redirect_uri: Not matching configuration). El administrador debe registrar exactamente ${REDIRECT_URI} en el panel de la app de Spotify y pulsar Save; luego vuelve a intentarlo.`,
+  invalid_client: 'La app de Spotify de Oldi Chat no está bien configurada (client inválido). Avisa al administrador.',
   not_registered:
     'Spotify aún está en modo desarrollo: solo pueden usarlo las cuentas que el administrador agregó en el panel de Spotify (User Management). Pídele que agregue tu correo de Spotify y vuelve a intentarlo.',
   state_expired: 'La conexión tardó demasiado (más de 10 minutos). Inténtalo de nuevo.',
@@ -139,6 +143,19 @@ export function MusicCard() {
               )}
             </div>
 
+            {!status.spotify.connected && status.spotify.configured && (
+              <details className="rounded-2xl border border-[#0A3D91]/10 bg-white/60 p-3 text-xs text-slate-600">
+                <summary className="min-h-8 cursor-pointer font-semibold text-[#0A3D91]">¿Spotify muestra un error al conectar?</summary>
+                <ul className="mt-2 list-disc space-y-1 pl-4">
+                  <li>
+                    <b>«redirect_uri: Not matching configuration»</b>: el administrador debe agregar exactamente <code className="rounded bg-slate-900/10 px-1 break-all">{REDIRECT_URI}</code> en <i>Redirect URIs</i> de la app de Spotify y pulsar <b>Save</b>.
+                  </li>
+                  <li>
+                    <b>«user not registered»</b>: mientras la app esté en modo desarrollo, solo pueden conectarse las cuentas agregadas en <i>User Management</i> del panel de Spotify.
+                  </li>
+                </ul>
+              </details>
+            )}
             {any && (
               <label className="flex min-h-11 cursor-pointer items-center gap-3">
                 <input type="checkbox" className="size-5 accent-[#0B5FFF]" checked={show ?? true} disabled={show === null || busy === 'show'} onChange={(e) => void toggle(e.target.checked)} />

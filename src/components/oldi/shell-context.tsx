@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { createClient } from '@/lib/supabase/client'
+import { GlobalNotifier } from '@/components/notify/GlobalNotifier'
 import { Avatar } from './avatar'
 import { fetchContacts, fetchConversations } from './shell-data'
 import type { ConversationSummary, Profile } from './types'
@@ -163,6 +164,7 @@ export function ShellProvider({
       value={{ me, setMe, contacts, conversations, conversationsLoaded, unread, markRead, refreshContacts, refreshConversations, openDirect }}
     >
       {children}
+      <GlobalNotifier />
       {toast && (
         <button
           type="button"

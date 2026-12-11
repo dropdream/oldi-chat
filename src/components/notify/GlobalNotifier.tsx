@@ -10,7 +10,12 @@ import { useShell } from '@/components/oldi/shell-context'
 import { PROFILE_COLUMNS, type Message, type Profile } from '@/components/oldi/types'
 import { createClient } from '@/lib/supabase/client'
 
-type Notice = { id: number; conversationId: string; sender: Profile; title: string; text: string }
+type Notice = { id: number; conversationId?: string; directUserId?: string; sender: Profile; title: string; text: string }
+
+// Otros módulos (p. ej. «X acaba de iniciar sesión») publican avisos en la misma pila.
+export function pushNotice(n: Omit<Notice, 'id'>) {
+  window.dispatchEvent(new CustomEvent('oldi:notice', { detail: n }))
+}
 
 const MAX_STACK = 3
 const LIFETIME_MS = 6000
@@ -43,7 +48,7 @@ let lastNudgeAt = 0
 export function GlobalNotifier() {
   const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
-  const { me, contacts, conversations, unread } = useShell()
+  const { me, contacts, conversations, unread, openDirect } = useShell()
   const [notices, setNotices] = useState<Notice[]>([])
   const seq = useRef(0)
   const data = useRef({ contacts, conversations })
@@ -69,6 +74,15 @@ export function GlobalNotifier() {
     const base = document.title.replace(/^\(\d+\)\s*/, '')
     document.title = unread.size ? `(${unread.size}) ${base}` : base
   }, [unread])
+
+  useEffect(() => {
+    const on = (e: Event) => {
+      const n = (e as CustomEvent<Omit<Notice, 'id'>>).detail
+      setNotices((cur) => [...cur, { ...n, id: ++seq.current }].slice(-MAX_STACK))
+    }
+    window.addEventListener('oldi:notice', on)
+    return () => window.removeEventListener('oldi:notice', on)
+  }, [])
 
   const dismiss = useCallback((id: number) => setNotices((cur) => cur.filter((n) => n.id !== id)), [])
 
@@ -150,7 +164,8 @@ export function GlobalNotifier() {
           onClose={() => dismiss(n.id)}
           onOpen={() => {
             dismiss(n.id)
-            router.push(`/app?c=${n.conversationId}`)
+            if (n.directUserId) void openDirect(n.directUserId)
+            else router.push(`/app?c=${n.conversationId}`)
           }}
         />
       ))}

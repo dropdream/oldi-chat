@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
 import { createClient } from '@/lib/supabase/client'
+import { authErrorEs } from '@/lib/auth-errors'
 import { AvatarPicker } from '@/components/media/AvatarPicker'
 import { Avatar } from '@/components/oldi/avatar'
 import { useShell } from '@/components/oldi/shell-context'
@@ -49,7 +50,8 @@ export default function ProfilePage() {
   const [email, setEmail] = useState('')
   const [currentEmail, setCurrentEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [accountMsg, setAccountMsg] = useState<string | null>(null)
+  const [accountMsg, setAccountMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [accountBusy, setAccountBusy] = useState(false)
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -91,19 +93,30 @@ export default function ProfilePage() {
     }
   }
 
+  // Correo y contraseña se guardan por separado: un error en uno no bloquea el otro.
   const saveAccount = async (e: React.FormEvent) => {
     e.preventDefault()
     setAccountMsg(null)
-    const attrs: { email?: string; password?: string } = {}
-    if (email && email !== currentEmail) attrs.email = email
-    if (password) attrs.password = password
-    if (!attrs.email && !attrs.password) return setAccountMsg('No hay cambios.')
-    const { error } = await supabase.auth.updateUser(attrs)
-    if (error) setAccountMsg(error.message)
-    else {
-      setPassword('')
-      setAccountMsg(attrs.email ? 'Cuenta actualizada. Si se requiere, confirma el nuevo correo.' : 'Contraseña actualizada.')
+    const wantsEmail = !!email && email.trim() !== currentEmail
+    const wantsPassword = !!password
+    if (!wantsEmail && !wantsPassword) return setAccountMsg({ ok: false, text: 'No hay cambios.' })
+    setAccountBusy(true)
+    const results: { ok: boolean; text: string }[] = []
+    if (wantsPassword) {
+      const { error } = await supabase.auth.updateUser({ password })
+      if (error) results.push({ ok: false, text: `Contraseña: ${authErrorEs(error)}` })
+      else {
+        setPassword('')
+        results.push({ ok: true, text: 'Contraseña actualizada.' })
+      }
     }
+    if (wantsEmail) {
+      const { error } = await supabase.auth.updateUser({ email: email.trim() })
+      if (error) results.push({ ok: false, text: `Correo: ${authErrorEs(error)}` })
+      else results.push({ ok: true, text: 'Te enviamos un enlace de confirmación al nuevo correo. El cambio se aplica al abrirlo.' })
+    }
+    setAccountBusy(false)
+    setAccountMsg({ ok: results.every((r) => r.ok), text: results.map((r) => r.text).join(' ') })
   }
 
   const logout = async () => {
@@ -188,8 +201,8 @@ export default function ProfilePage() {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </Field>
-            {accountMsg && <p className="text-slate-600">{accountMsg}</p>}
-            <button className="aero-btn self-start">Actualizar cuenta</button>
+            {accountMsg && <p className={accountMsg.ok ? 'text-emerald-700' : 'text-red-600'}>{accountMsg.text}</p>}
+            <button className="aero-btn self-start" disabled={accountBusy}>{accountBusy ? 'Guardando…' : 'Actualizar cuenta'}</button>
           </form>
         </Card>
 

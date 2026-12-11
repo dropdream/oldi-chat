@@ -19,6 +19,9 @@ const bento = [
   ["voice", "🎙️", "Notas de voz", "Cuando escribir no basta, mándalo en audio."],
   ["files", "📎", "Adjuntos", "Fotos y archivos directo en la conversación."],
   ["status", "🟢", "Estados y mensaje personal", "Disponible, ocupado o ausente, con tu frase del momento."],
+  ["interests", "✨", "Intereses y grupos para ti", "Define tus intereses en tu perfil y Oldi te sugiere chats grupales afines. Los grupos también definen los suyos."],
+  ["games", "🎮", "Juegos en el chat", "Juega SupaHappiness con tus amigos sin salir de la conversación. Más juegos pronto."],
+  ["trends", "🔥", "Muro vivo", "Tendencias, eventos cerca y personas cerca conectadas, todo en tu muro."],
 ] as const;
 
 const soon = [
@@ -226,6 +229,7 @@ export default function Home() {
               <li>Zumbidos, estados y mensaje personal</li>
               <li>Lugares, eventos, muro, encuestas y sorteos</li>
               <li>Notas de voz y adjuntos</li>
+              <li>Grupos sugeridos por intereses y juegos en el chat</li>
               <li>App instalable en móvil y escritorio</li>
             </ul>
             <Link href="/signup" className={styles.btnPrimary}>Crear cuenta gratis</Link>

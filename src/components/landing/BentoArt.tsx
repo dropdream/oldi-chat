@@ -56,6 +56,34 @@ export function BentoArt({ kind }: { kind: string }) {
           <span>🖼️ foto.jpg</span><span>📄 plan.pdf</span>
         </div>
       );
+    case "interests":
+      return (
+        <div className={`${styles.art} ${styles.artInterests}`} aria-hidden="true">
+          <div className={styles.chips}>
+            <span>🎸 Música</span><span>☕ Café</span><span>🏃 Running</span><span>🎮 Gaming</span>
+          </div>
+          <div className={styles.suggest}>
+            <b>🎸</b>
+            <span>Indie Santiago<small>12 miembros · 3 intereses en común</small></span>
+            <em>Unirme</em>
+          </div>
+        </div>
+      );
+    case "games":
+      return (
+        <div className={`${styles.art} ${styles.artGames}`} aria-hidden="true">
+          <span className={styles.pad}>🎮</span>
+          <span className={styles.gameTag}>SupaHappiness<small>+ más juegos pronto</small></span>
+        </div>
+      );
+    case "trends":
+      return (
+        <div className={`${styles.art} ${styles.artTrends}`} aria-hidden="true">
+          <span><b>🔥</b>#builderday<small>Tendencia</small></span>
+          <span><b>📍</b>Feria en el parque<small>Evento a 800 m</small></span>
+          <span className={styles.near}><i /><i /><i /><small>5 personas cerca conectadas</small></span>
+        </div>
+      );
     default:
       return (
         <div className={`${styles.art} ${styles.artStatus}`} aria-hidden="true">

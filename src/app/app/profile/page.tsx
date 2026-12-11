@@ -53,6 +53,7 @@ export default function ProfilePage() {
   const [password, setPassword] = useState('')
   const [accountMsg, setAccountMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [accountBusy, setAccountBusy] = useState(false)
+  const [currentPassword, setCurrentPassword] = useState('')
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -98,23 +99,41 @@ export default function ProfilePage() {
   const saveAccount = async (e: React.FormEvent) => {
     e.preventDefault()
     setAccountMsg(null)
-    const wantsEmail = !!email && email.trim() !== currentEmail
+    const wantsEmail = !!email.trim() && email.trim().toLowerCase() !== currentEmail.toLowerCase()
     const wantsPassword = !!password
     if (!wantsEmail && !wantsPassword) return setAccountMsg({ ok: false, text: 'No hay cambios.' })
     setAccountBusy(true)
     const results: { ok: boolean; text: string }[] = []
+    if (wantsEmail) {
+      if (!currentPassword) {
+        results.push({ ok: false, text: 'Correo: escribe tu contraseña actual para cambiarlo.' })
+      } else {
+        const newEmail = email.trim().toLowerCase()
+        const { data, error } = await supabase.functions.invoke('change-email', { body: { email: newEmail, password: currentPassword } })
+        let message = (data as { message?: string } | null)?.message
+        if (error && !message) {
+          // FunctionsHttpError trae la respuesta de la función con el motivo en español.
+          const res = (error as { context?: Response }).context
+          message = await res?.json().then((j: { message?: string }) => j.message).catch(() => undefined)
+        }
+        if (error || !(data as { ok?: boolean } | null)?.ok) results.push({ ok: false, text: `Correo: ${message ?? authErrorEs(error)}` })
+        else {
+          await supabase.auth.refreshSession()
+          setCurrentEmail(newEmail)
+          setEmail(newEmail)
+          setCurrentPassword('')
+          results.push({ ok: true, text: 'Correo actualizado. Ya puedes iniciar sesión con él.' })
+        }
+      }
+    }
     if (wantsPassword) {
       const { error } = await supabase.auth.updateUser({ password })
       if (error) results.push({ ok: false, text: `Contraseña: ${authErrorEs(error)}` })
       else {
         setPassword('')
+        setCurrentPassword('')
         results.push({ ok: true, text: 'Contraseña actualizada.' })
       }
-    }
-    if (wantsEmail) {
-      const { error } = await supabase.auth.updateUser({ email: email.trim() })
-      if (error) results.push({ ok: false, text: `Correo: ${authErrorEs(error)}` })
-      else results.push({ ok: true, text: 'Te enviamos un enlace de confirmación al nuevo correo. El cambio se aplica al abrirlo.' })
     }
     setAccountBusy(false)
     setAccountMsg({ ok: results.every((r) => r.ok), text: results.map((r) => r.text).join(' ') })
@@ -193,6 +212,18 @@ export default function ProfilePage() {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </Field>
+            {!!email.trim() && email.trim().toLowerCase() !== currentEmail.toLowerCase() && (
+              <Field label="Contraseña actual (para confirmar el cambio de correo)">
+                <input
+                  className="aero-input"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Tu contraseña actual"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                />
+              </Field>
+            )}
             <Field label="Nueva contraseña">
               <input
                 className="aero-input"

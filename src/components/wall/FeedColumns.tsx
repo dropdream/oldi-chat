@@ -110,7 +110,7 @@ function SponsoredEvents({ loc }: { loc: Loc | null }) {
   const list = useMemo(() => {
     if (!events) return null
     const d = (e: SponsoredEv) => (loc && e.place ? km(loc, e.place) : 0)
-    return [...events].sort((a, b) => d(a) - d(b)).slice(0, 4)
+    return [...events].sort((a, b) => d(a) - d(b)).slice(0, 2)
   }, [events, loc])
 
   const join = async (id: string) => {
@@ -121,7 +121,7 @@ function SponsoredEvents({ loc }: { loc: Loc | null }) {
   }
 
   return (
-    <Card title="Eventos patrocinados">
+    <Card title="Eventos patrocinados" dense>
       {list === null ? (
         <p className="text-sm text-slate-400">Buscando…</p>
       ) : list.length === 0 ? (
@@ -129,17 +129,19 @@ function SponsoredEvents({ loc }: { loc: Loc | null }) {
       ) : (
         <ul className="flex flex-col gap-2">
           {list.map((e) => (
-            <li key={e.id} className="rounded-xl bg-white/70 p-2.5">
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Patrocinado{e.sponsor_name ? ` · ${e.sponsor_name}` : ''}</span>
-              <p className="mt-1 truncate text-sm font-semibold text-slate-900">{e.title}</p>
-              <p className="truncate text-xs text-slate-500">
-                {e.place?.name} · {new Date(e.starts_at).toLocaleString('es', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-              </p>
+            <li key={e.id} className="flex items-center gap-2 rounded-xl bg-white/70 p-2">
+              <div className="min-w-0 flex-1">
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Patrocinado{e.sponsor_name ? ` · ${e.sponsor_name}` : ''}</span>
+                <p className="mt-0.5 truncate text-sm font-semibold text-slate-900">{e.title}</p>
+                <p className="truncate text-xs text-slate-500">
+                  {e.place?.name} · {new Date(e.starts_at).toLocaleString('es', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                </p>
+              </div>
               {e.conversation_id && (
                 <button
                   onClick={() => join(e.id)}
                   disabled={busy === e.id}
-                  className="mt-1.5 rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
+                  className="shrink-0 rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50"
                 >
                   Unirse
                 </button>
@@ -165,14 +167,14 @@ function TrendingPlaces({ loc }: { loc: Loc | null }) {
   }, [supabase, loc])
 
   return (
-    <Card title="Lugares en tendencia cerca de ti">
+    <Card title="Lugares en tendencia cerca de ti" dense>
       {places === null ? (
         <p className="text-sm text-slate-400">Buscando…</p>
       ) : places.length === 0 ? (
         <p className="text-sm text-slate-500">Sin actividad en lugares a 3 km.</p>
       ) : (
         <ul className="flex flex-col gap-1">
-          {places.map((p) => (
+          {places.slice(0, 3).map((p) => (
             <li key={p.id}>
               <Link
                 href={`/app/places?lugar=${encodeURIComponent(p.id)}`}
@@ -203,14 +205,14 @@ function TrendingHashtags() {
     supabase.rpc('trending_tags').then(({ data }) => setTags((data ?? []) as { tag: string; uses: number }[]))
   }, [supabase])
   return (
-    <Card title="Hashtags en tendencia">
+    <Card title="Hashtags en tendencia" dense>
       {tags === null ? (
         <p className="text-sm text-slate-400">Cargando…</p>
       ) : tags.length === 0 ? (
         <p className="text-sm text-slate-500">Aún no hay hashtags en tendencia.</p>
       ) : (
         <ul className="flex flex-col gap-0.5">
-          {tags.map((t, i) => (
+          {tags.slice(0, 5).map((t, i) => (
             <li key={t.tag}>
               <Link
                 href={`/app/tag/${encodeURIComponent(t.tag)}`}
@@ -233,7 +235,7 @@ function TrendingHashtags() {
 export function FeedSidebar() {
   const loc = useLocation()
   return (
-    <aside className="flex w-full flex-col gap-4 lg:sticky lg:top-0 lg:w-80 lg:shrink-0 lg:self-start">
+    <aside className="flex w-full flex-col gap-3 lg:sticky lg:top-0 lg:max-h-[calc(100dvh-4rem)] lg:w-80 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:pr-1 lg:[scrollbar-width:thin]">
       <SponsoredEvents loc={loc} />
       <TrendingPlaces loc={loc} />
       <TrendingHashtags />

@@ -1,9 +1,9 @@
 'use client'
 
-import { MapPin, MessageCircle, Newspaper, NotebookPen, Plus, Search, User, UserPlus, Users, X } from 'lucide-react'
+import { MapPin, MessageCircle, Newspaper, NotebookPen, PanelLeftClose, PanelLeftOpen, Plus, Search, User, UserPlus, Users, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ContactMenu } from '@/components/contacts/ContactMenu'
 import { getNickname, useContactMeta, useDisplayName, useNameTitle } from '@/components/contacts/contact-meta'
@@ -32,6 +32,37 @@ export function MessengerShell({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams()
   const [tab, setTab] = useState<Tab>('chats')
   const openConv = searchParams.get('c')
+  const [compact, setCompact] = useState(false) // columna de contactos compacta (solo escritorio), persistida
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCompact(localStorage.getItem('oldi:contacts-compact') === '1')
+    } catch {
+      // sin almacenamiento
+    }
+  }, [])
+  const toggleCompact = useCallback(() => {
+    setCompact((cur) => {
+      try {
+        localStorage.setItem('oldi:contacts-compact', cur ? '0' : '1')
+      } catch {
+        // ignorar
+      }
+      return !cur
+    })
+  }, [])
+  // Atajo Ctrl+B / Ctrl+\ (no dentro de campos de texto, donde Ctrl+B puede ser «negrita»).
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (e.key.toLowerCase() !== 'b' && e.key !== '\\')) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return
+      e.preventDefault()
+      toggleCompact()
+    }
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [toggleCompact])
   const { me: shellMe } = useShell()
   const pendingRequests = useRequests(shellMe.id).incoming.length
 
@@ -76,12 +107,13 @@ export function MessengerShell({ children }: { children: React.ReactNode }) {
       {/* Columna de contactos */}
       <aside
         className={cn(
-          'w-full shrink-0 flex-col border-r border-white/60 bg-white/55 backdrop-blur-xl md:w-80',
+          'w-full shrink-0 flex-col overflow-hidden border-r border-white/60 bg-white/55 backdrop-blur-xl md:transition-[width] md:duration-200 motion-reduce:md:transition-none',
+          compact ? 'md:w-[72px]' : 'md:w-80',
           mobileShowsList ? 'flex' : 'hidden',
           isPlaces ? 'md:hidden' : 'md:flex',
         )}
       >
-        <ContactsColumn tab={tab} setTab={setTab} />
+        <ContactsColumn tab={tab} setTab={setTab} compact={compact} onToggle={toggleCompact} />
       </aside>
 
       {/* Área principal */}
@@ -159,7 +191,7 @@ function MobileTab({ href, label, active, children }: { href: string; label: str
   )
 }
 
-function MeHeader() {
+function MeHeader({ onCollapse }: { onCollapse?: () => void }) {
   const { me, setMe } = useShell()
   const supabase = useMemo(() => createClient(), [])
   const [editing, setEditing] = useState(false)
@@ -202,6 +234,17 @@ function MeHeader() {
           </button>
         )}
       </div>
+      {onCollapse && (
+        <button
+          type="button"
+          onClick={onCollapse}
+          title="Contraer contactos (Ctrl+B)"
+          aria-label="Contraer contactos"
+          className="hidden shrink-0 self-start rounded-lg p-1.5 text-slate-500 hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:outline-none md:block"
+        >
+          <PanelLeftClose className="size-5" />
+        </button>
+      )}
     </div>
   )
 }
@@ -267,7 +310,7 @@ function StatusMenu({ status, onChange }: { status: Status; onChange: (s: Status
   )
 }
 
-function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
+function ContactsColumn({ tab, setTab, compact, onToggle }: { tab: Tab; setTab: (t: Tab) => void; compact: boolean; onToggle: () => void }) {
   const { me, contacts, conversations, unread, openDirect } = useShell()
   const searchParams = useSearchParams()
   const openConv = searchParams.get('c')
@@ -316,9 +359,29 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
   const online = rest.filter((p) => p.status !== 'offline')
   const offline = rest.filter((p) => p.status === 'offline')
 
-  return (
+  const nameOf = useDisplayName()
+  const titleOf = useNameTitle()
+  const compactRow = (p: Profile) => {
+    const convId = directByPerson.get(p.id)
+    return (
+      <button
+        key={p.id}
+        type="button"
+        title={`${titleOf(p)}${p.status === 'offline' ? ' (desconectado)' : ''}`}
+        aria-label={`Abrir chat con ${nameOf(p.id, p.display_name)}`}
+        onClick={() => openPerson(p.id)}
+        className={cn('relative rounded-xl p-1 hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:outline-none', !!openConv && convId === openConv && 'bg-white shadow-sm', p.status === 'offline' && 'opacity-60')}
+      >
+        <Avatar url={p.avatar_url} name={p.display_name} seed={p.username} size={40} status={p.status} />
+        {unread.has(convId ?? '') && <span aria-label="No leídos" className="absolute top-0.5 right-0.5 size-3 rounded-full border-2 border-white bg-red-500" />}
+      </button>
+    )
+  }
+  const sep = (label: string) => <div role="separator" aria-label={label} title={label} className="my-1 h-px w-8 bg-sky-200" />
+
+  const expanded = (
     <>
-      <MeHeader />
+      <MeHeader onCollapse={onToggle} />
       <div className="flex items-center gap-2 px-4 pb-3">
         <label className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-slate-400" />
@@ -420,6 +483,50 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
       <MobileQR />
       {adding && <AddContactDialog onClose={() => setAdding(false)} />}
       {creatingGroup && <CreateGroupDialog onClose={() => setCreatingGroup(false)} />}
+    </>
+  )
+
+  if (!compact) return expanded
+  return (
+    <>
+      <div className="flex min-h-0 flex-1 flex-col md:hidden">{expanded}</div>
+      <div className="hidden min-h-0 flex-1 flex-col items-center gap-1.5 overflow-y-auto py-3 [scrollbar-width:none] md:flex [&::-webkit-scrollbar]:hidden">
+        <button
+          type="button"
+          onClick={onToggle}
+          title="Expandir contactos (Ctrl+B)"
+          aria-label="Expandir contactos"
+          className="relative rounded-xl p-2 text-slate-600 hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:outline-none"
+        >
+          <PanelLeftOpen className="size-5" />
+          {incomingCount > 0 && <span aria-label="Solicitudes pendientes" className="absolute top-1 right-1 size-2.5 rounded-full bg-red-500" />}
+        </button>
+        <Link href="/app/profile" title={me.display_name} aria-label="Mi perfil" className="rounded-xl p-1 hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:outline-none">
+          <Avatar url={me.avatar_url} name={me.display_name} seed={me.username} size={40} status={me.status} />
+        </Link>
+        {favs.length > 0 && (
+          <>
+            {sep('Mejores amigos')}
+            {favs.map(compactRow)}
+          </>
+        )}
+        {sep('Contactos')}
+        {online.map(compactRow)}
+        {offline.map(compactRow)}
+        {groups.length > 0 && sep('Grupos')}
+        {groups.map((g) => (
+          <Link
+            key={g.id}
+            href={`/app?c=${g.id}`}
+            title={`${g.name ?? 'Grupo'} · ${g.members.length} miembros`}
+            aria-label={`Abrir grupo ${g.name ?? ''}`}
+            className={cn('relative rounded-xl p-1 hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:outline-none', openConv === g.id && 'bg-white shadow-sm')}
+          >
+            <Avatar url={g.avatar_url} name={g.name || 'Grupo'} seed={g.id} size={40} />
+            {unread.has(g.id) && <span aria-label="No leídos" className="absolute top-0.5 right-0.5 size-3 rounded-full border-2 border-white bg-red-500" />}
+          </Link>
+        ))}
+      </div>
     </>
   )
 }

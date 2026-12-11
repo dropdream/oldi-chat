@@ -32,10 +32,10 @@ export function useLocation() {
   return loc
 }
 
-export function Card({ title, children }: { title: string; children: React.ReactNode }) {
+export function Card({ title, children, dense }: { title: string; children: React.ReactNode; dense?: boolean }) {
   return (
-    <section className="rounded-2xl border border-white/70 bg-white/60 p-4 shadow-sm backdrop-blur-xl">
-      <h3 className="mb-2 text-sm font-bold text-slate-900">{title}</h3>
+    <section className={`rounded-2xl border border-white/70 bg-white/60 shadow-sm backdrop-blur-xl ${dense ? 'p-3' : 'p-4'}`}>
+      <h3 className={`${dense ? 'mb-1.5' : 'mb-2'} text-sm font-bold text-slate-900`}>{title}</h3>
       {children}
     </section>
   )

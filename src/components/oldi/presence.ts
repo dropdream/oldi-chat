@@ -121,22 +121,25 @@ export function usePresence(supabase: SupabaseClient, me: Profile) {
   const own = presence?.get(me.id) ?? tracked
   const effective: Status = mode === 'invisible' ? 'offline' : mode === 'busy' ? 'busy' : own === 'online' ? 'online' : 'away'
 
-  // Persistencia: al cambiar (con debounce) y como latido.
+  // Persistencia: al cambiar (con debounce) y como latido. (El builder de PostgREST es perezoso: hay que
+  // llamar a .then() para que la petición salga.)
+  const save = useCallback(
+    (status: Status) =>
+      supabase.from('profiles').update({ status, last_seen_at: new Date().toISOString() }).eq('id', me.id).then(() => undefined),
+    [supabase, me.id],
+  )
   const effectiveRef = useRef(effective)
   useEffect(() => {
     effectiveRef.current = effective
-    const t = setTimeout(() => {
-      void supabase.from('profiles').update({ status: effective, last_seen_at: new Date().toISOString() }).eq('id', me.id)
-    }, 1500)
+    const t = setTimeout(() => void save(effective), 1500)
     return () => clearTimeout(t)
-  }, [effective, supabase, me.id])
+  }, [effective, save])
   useEffect(() => {
     const beat = setInterval(() => {
-      if (effectiveRef.current === 'offline') return
-      void supabase.from('profiles').update({ status: effectiveRef.current, last_seen_at: new Date().toISOString() }).eq('id', me.id)
+      if (effectiveRef.current !== 'offline') void save(effectiveRef.current)
     }, HEARTBEAT_MS)
     return () => clearInterval(beat)
-  }, [supabase, me.id])
+  }, [save])
 
   return { presence, effective, mode }
 }

@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 
 export type NowPlayingTrack = {
   user_id: string
-  source: 'spotify' | 'lastfm'
+  source: 'spotify'
   title: string
   artist: string
   url: string | null

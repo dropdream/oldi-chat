@@ -1,5 +1,5 @@
-// Utilidades compartidas de las Edge Functions de música (Spotify / Last.fm).
-// Los secretos (SPOTIFY_*, LASTFM_API_KEY, MUSIC_ENC_KEY) solo se leen de Deno.env; nunca se devuelven ni se registran.
+// Utilidades compartidas de las Edge Functions de música (Spotify).
+// Los secretos (SPOTIFY_*, MUSIC_ENC_KEY) solo se leen de Deno.env; nunca se devuelven ni se registran.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 export const CORS = {
@@ -16,7 +16,6 @@ export const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 export const SPOTIFY_REDIRECT = `${SUPABASE_URL}/functions/v1/spotify-callback`;
 
 export const spotifyConfigured = () => !!Deno.env.get("SPOTIFY_CLIENT_ID") && !!Deno.env.get("SPOTIFY_CLIENT_SECRET");
-export const lastfmConfigured = () => !!Deno.env.get("LASTFM_API_KEY");
 
 export function admin(): SupabaseClient {
   return createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {

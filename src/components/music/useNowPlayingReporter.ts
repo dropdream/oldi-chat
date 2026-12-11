@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 
 const INTERVAL_MS = 30_000
 
-// Reporta lo que suena cada ~30 s SOLO mientras la app está visible y el usuario tiene Spotify o Last.fm conectado.
+// Reporta lo que suena cada ~30 s SOLO mientras la app está visible y el usuario tiene Spotify conectado.
 // Respeta Retry-After (429) y se detiene si no hay conexiones.
 export function useNowPlayingReporter() {
   const supabase = useMemo(() => createClient(), [])
@@ -45,8 +45,8 @@ export function useNowPlayingReporter() {
 
     const refreshConnections = async () => {
       const { data } = await supabase.functions.invoke('music', { body: { action: 'status' } })
-      const s = data as { spotify?: { connected: boolean }; lastfm?: { connected: boolean } } | null
-      connected = !!(s?.spotify?.connected || s?.lastfm?.connected)
+      const s = data as { spotify?: { connected: boolean } } | null
+      connected = !!s?.spotify?.connected
       stop()
       if (connected) start()
     }

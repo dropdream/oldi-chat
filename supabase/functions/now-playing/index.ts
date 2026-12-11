@@ -1,8 +1,8 @@
 // Actualiza "lo que escucho" del usuario. El cliente la llama cada ~30 s SOLO mientras la app está visible.
-// Prioridad: Spotify > Last.fm. Respeta 429 (Retry-After) y el interruptor profiles.show_now_playing.
-import { CORS, admin, decrypt, encrypt, json, lastfmConfigured, spotifyBasic, spotifyConfigured, userFromRequest } from "../_shared/music.ts";
+// Solo Spotify. Respeta 429 (Retry-After) y el interruptor profiles.show_now_playing.
+import { CORS, admin, decrypt, encrypt, json, spotifyBasic, spotifyConfigured, userFromRequest } from "../_shared/music.ts";
 
-type Track = { source: "spotify" | "lastfm"; title: string; artist: string; url: string | null; image: string | null };
+type Track = { source: "spotify"; title: string; artist: string; url: string | null; image: string | null };
 type Result = { track: Track | null } | { rateLimited: number } | { revoked: true };
 
 const MIN_INTERVAL_MS = 10_000; // freno del lado servidor, por usuario
@@ -44,27 +44,6 @@ async function spotifyNow(db: ReturnType<typeof admin>, uid: string, blob: strin
   };
 }
 
-async function lastfmNow(username: string): Promise<Result> {
-  const q = new URLSearchParams({ method: "user.getrecenttracks", user: username, api_key: Deno.env.get("LASTFM_API_KEY")!, limit: "1", format: "json" });
-  const r = await fetch(`https://ws.audioscrobbler.com/2.0/?${q}`);
-  if (r.status === 429) return { rateLimited: Number(r.headers.get("Retry-After") ?? 30) };
-  if (!r.ok) return { track: null };
-  const d = await r.json();
-  const t = d?.recenttracks?.track;
-  const tr = Array.isArray(t) ? t[0] : t;
-  if (!tr || tr["@attr"]?.nowplaying !== "true") return { track: null };
-  const imgs: { "#text": string; size: string }[] = tr.image ?? [];
-  return {
-    track: {
-      source: "lastfm",
-      title: String(tr.name ?? ""),
-      artist: String(tr.artist?.["#text"] ?? tr.artist?.name ?? ""),
-      url: tr.url ?? null,
-      image: imgs.find((i) => i.size === "large")?.["#text"] || imgs[imgs.length - 1]?.["#text"] || null,
-    },
-  };
-}
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ code: "method_not_allowed" }, 405);
@@ -75,11 +54,10 @@ Deno.serve(async (req) => {
 
   const [{ data: prof }, { data: conns }] = await Promise.all([
     db.from("profiles").select("show_now_playing").eq("id", uid).maybeSingle(),
-    db.from("music_connections").select("provider, refresh_token, lastfm_username, last_checked_at").eq("user_id", uid),
+    db.from("music_connections").select("provider, refresh_token, last_checked_at").eq("user_id", uid),
   ]);
   const spotify = conns?.find((c) => c.provider === "spotify");
-  const lastfm = conns?.find((c) => c.provider === "lastfm");
-  if (!spotify && !lastfm) return json({ status: "no_connections" });
+  if (!spotify) return json({ status: "no_connections" });
 
   if (prof && prof.show_now_playing === false) {
     await db.from("now_playing").delete().eq("user_id", uid);
@@ -102,11 +80,6 @@ Deno.serve(async (req) => {
       spotifyRevoked = true;
       await db.from("music_connections").delete().eq("user_id", uid).eq("provider", "spotify");
     }
-  }
-  if (!track && !retryAfter && lastfm?.lastfm_username && lastfmConfigured()) {
-    const r = await lastfmNow(lastfm.lastfm_username);
-    if ("track" in r) track = r.track;
-    else if ("rateLimited" in r) retryAfter = r.rateLimited;
   }
 
   if (retryAfter) return json({ status: "rate_limited", retry_after: retryAfter }, 200, { "Retry-After": String(retryAfter) });

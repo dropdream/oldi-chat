@@ -30,6 +30,7 @@
 - **Notas de voz** y mensajes de audio.
 - **Encuestas** y **sorteos** dentro de chats y grupos.
 - **Juegos**: acceso a SupaHappiness desde el chat (se abre en pestaña nueva); más juegos, próximamente.
+- **Estoy escuchando** (Spotify): conecta tu cuenta en el perfil y tus contactos ven «🎵 Canción — Artista» en la lista, en el chat 1:1 y en tu perfil; interruptor «Mostrar lo que escucho» y respeto a bloqueos en la base de datos. OAuth Authorization Code + PKCE en Edge Functions (`spotify-connect`, `spotify-callback`, `now-playing`, `music`); el refresh token se guarda cifrado (AES-GCM) en una tabla sin acceso para clientes; la app consulta cada ~30 s solo mientras está visible. YouTube y otras apps: próximamente (app de PC o extensión). Nota: mientras la app de Spotify esté en modo desarrollo, solo pueden conectarse las cuentas agregadas en *User Management* del dashboard de Spotify.
 
 **Muro (tipo X)**
 - Publicaciones de hasta **250 caracteres**, **hashtags**, **tendencias**, **likes** y **repost** (con comentario).

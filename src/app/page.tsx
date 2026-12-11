@@ -20,12 +20,13 @@ const bento = [
   ["files", "📎", "Adjuntos", "Fotos y archivos directo en la conversación."],
   ["status", "🟢", "Estados y mensaje personal", "Disponible, ocupado o ausente, con tu frase del momento."],
   ["interests", "✨", "Intereses y grupos para ti", "Define tus intereses en tu perfil y Oldi te sugiere chats grupales afines. Los grupos también definen los suyos."],
+  ["music", "🎵", "Estoy escuchando", "Conecta Spotify y tus contactos ven la canción que suena, como el viejo «Lo que escucho». Tú decides si se muestra."],
   ["games", "🎮", "Juegos en el chat", "Juega SupaHappiness con tus amigos sin salir de la conversación. Más juegos pronto."],
   ["trends", "🔥", "Muro vivo", "Tendencias, eventos cerca y personas cerca conectadas, todo en tu muro."],
 ] as const;
 
 const soon = [
-  ["🎵", "Estoy escuchando", "Comparte la canción que suena en tu mensaje personal, como el viejo «Lo que escucho»."],
+  ["▶️", "YouTube y otras apps", "Mostrar también lo que ves o escuchas en YouTube y más apps, con la app de PC o una extensión."],
   ["📱", "App nativa para celular", "Oldi Chat nativo para iOS y Android, con notificaciones push."],
   ["💻", "App nativa para PC", "Una ventana de escritorio de verdad para Windows y macOS."],
 ];

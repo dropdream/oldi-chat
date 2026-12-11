@@ -5,14 +5,14 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useNowPlaying, type NowPlayingTrack } from './now-playing-store'
 
-const SOURCE_LABEL = { spotify: 'Spotify', lastfm: 'Last.fm' } as const
+const SOURCE_LABEL = { spotify: 'Spotify' } as const
 
 export function trackText(t: NowPlayingTrack) {
   return t.artist ? `${t.title} — ${t.artist}` : t.title
 }
 
 // Línea estilo WLM: "🎵 Canción — Artista". Si no cabe, se desplaza suavemente (no con prefers-reduced-motion);
-// el clic abre la canción en Spotify/Last.fm en una pestaña nueva.
+// el clic abre la canción en Spotify en una pestaña nueva.
 export function NowPlayingLine({ userId, className, track: given }: { userId?: string; className?: string; track?: NowPlayingTrack | null }) {
   const fromStore = useNowPlaying(given === undefined ? userId : null)
   const t = given === undefined ? fromStore : given

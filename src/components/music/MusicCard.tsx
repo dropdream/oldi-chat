@@ -9,7 +9,6 @@ import { useNowPlaying } from './now-playing-store'
 
 type Status = {
   spotify: { configured: boolean; connected: boolean }
-  lastfm: { configured: boolean; connected: boolean; username: string | null }
 }
 
 const REASONS: Record<string, string> = {
@@ -24,13 +23,12 @@ const btn = 'h-11 min-w-11 rounded-xl px-4 text-sm font-bold disabled:opacity-60
 const primary = `${btn} bg-[#0B5FFF] text-white hover:bg-[#0A3D91]`
 const ghost = `${btn} border border-[#0A3D91]/25 bg-white text-[#0A3D91] hover:bg-[#EAF3FF]`
 
-// Perfil: tarjeta "Estoy escuchando" (Spotify y Last.fm, interruptor de privacidad, desconectar).
+// Perfil: tarjeta "Estoy escuchando" (Spotify, interruptor de privacidad, desconectar).
 export function MusicCard() {
   const { me } = useShell()
   const supabase = useMemo(() => createClient(), [])
   const [status, setStatus] = useState<Status | null>(null)
   const [show, setShow] = useState<boolean | null>(null)
-  const [lfm, setLfm] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const mine = useNowPlaying(me.id)
@@ -94,17 +92,9 @@ export function MusicCard() {
       window.location.href = (data as { url: string }).url
     })
 
-  const connectLastfm = () =>
-    run('lastfm', async () => {
-      setStatus(await call({ action: 'lastfm_connect', username: lfm }))
-      setLfm('')
-      setMsg({ ok: true, text: 'Last.fm conectado.' })
-      window.dispatchEvent(new Event('oldi:music-changed'))
-    })
-
-  const disconnect = (provider: 'spotify' | 'lastfm') =>
-    run(`d-${provider}`, async () => {
-      setStatus(await call({ action: 'disconnect', provider }))
+  const disconnect = () =>
+    run('d-spotify', async () => {
+      setStatus(await call({ action: 'disconnect' }))
       window.dispatchEvent(new Event('oldi:music-changed'))
     })
 
@@ -118,14 +108,14 @@ export function MusicCard() {
       }
     })
 
-  const any = status?.spotify.connected || status?.lastfm.connected
+  const any = !!status?.spotify.connected
 
   return (
     <section className="aero-glass overflow-hidden">
       <h2 className="aero-titlebar px-4 py-2 text-sm">🎵 Estoy escuchando</h2>
       <div className="flex flex-col gap-3 p-4 text-sm">
         {mine && <NowPlayingLine track={mine} className="text-sm font-semibold text-[#0A3D91]" />}
-        <p className="text-slate-600">Muestra a tus contactos la canción que suena ahora, tomada de Spotify o Last.fm (si tienes ambos, gana Spotify).</p>
+        <p className="text-slate-600">Muestra a tus contactos la canción que suena ahora, tomada de tu cuenta de Spotify.</p>
 
         {status === null ? (
           <p className="text-slate-500">Cargando…</p>
@@ -138,7 +128,7 @@ export function MusicCard() {
               ) : status.spotify.connected ? (
                 <>
                   <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">Conectado</span>
-                  <button className={`${ghost} ml-auto`} disabled={busy === 'd-spotify'} onClick={() => disconnect('spotify')}>
+                  <button className={`${ghost} ml-auto`} disabled={busy === 'd-spotify'} onClick={disconnect}>
                     Desconectar
                   </button>
                 </>
@@ -146,40 +136,6 @@ export function MusicCard() {
                 <button className={`${primary} ml-auto`} disabled={busy === 'spotify'} onClick={connectSpotify}>
                   Conectar Spotify
                 </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#0A3D91]/10 bg-white/80 p-3">
-              <b className="min-w-24 text-[#0A3D91]">Last.fm</b>
-              {!status.lastfm.configured ? (
-                <span className="text-slate-500">Last.fm no configurado todavía</span>
-              ) : status.lastfm.connected ? (
-                <>
-                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">@{status.lastfm.username}</span>
-                  <button className={`${ghost} ml-auto`} disabled={busy === 'd-lastfm'} onClick={() => disconnect('lastfm')}>
-                    Desconectar
-                  </button>
-                </>
-              ) : (
-                <form
-                  className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    void connectLastfm()
-                  }}
-                >
-                  <input
-                    className="aero-input min-w-40 flex-1"
-                    value={lfm}
-                    maxLength={15}
-                    onChange={(e) => setLfm(e.target.value)}
-                    placeholder="Tu usuario de Last.fm"
-                    aria-label="Usuario de Last.fm"
-                  />
-                  <button className={primary} disabled={busy === 'lastfm' || lfm.trim().length < 2}>
-                    {busy === 'lastfm' ? 'Validando…' : 'Conectar Last.fm'}
-                  </button>
-                </form>
               )}
             </div>
 

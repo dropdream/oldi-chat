@@ -7,7 +7,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { Avatar } from './avatar'
-import { BANNER_COLORS, bannerStyle, cropToWebp } from './group-banner'
+import { ImageCropDialog } from '@/components/media/ImageCropDialog'
+import { BANNER_COLORS, bannerStyle } from './group-banner'
 import { Dialog } from './messenger-shell'
 import { useShell } from './shell-context'
 import type { ConversationSummary } from './types'
@@ -34,33 +35,36 @@ export function GroupSettingsDialog({ conv, onClose }: { conv: ConversationSumma
   const [error, setError] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<'delete' | 'leave' | null>(null)
   const [confirmText, setConfirmText] = useState('')
+  const [cropping, setCropping] = useState<{ file: File; kind: 'avatar' | 'banner' } | null>(null)
   const avatarInput = useRef<HTMLInputElement>(null)
   const bannerInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => () => void (newAvatar && URL.revokeObjectURL(newAvatar.preview)), [newAvatar])
   useEffect(() => () => void (newBanner && URL.revokeObjectURL(newBanner.preview)), [newBanner])
 
-  const pick = async (file: File | undefined, kind: 'avatar' | 'banner') => {
+  const pick = (file: File | undefined, kind: 'avatar' | 'banner') => {
     if (!file) return
     setError(null)
     if (!file.type.startsWith('image/')) return setError('Elige una imagen.')
-    try {
-      const blob = kind === 'avatar' ? await cropToWebp(file, 1, 512) : await cropToWebp(file, 4, 1600)
-      if (blob.size > MAX_BYTES) return setError('La imagen supera 5 MB.')
-      const p = { blob, preview: URL.createObjectURL(blob) }
-      if (kind === 'avatar') setNewAvatar(p)
-      else {
-        setNewBanner(p)
-        setBannerColor(null)
-      }
-    } catch (e) {
-      setError((e as Error).message)
+    setCropping({ file, kind })
+  }
+
+  // Recorte con el componente compartido de media: 1:1 para la imagen y 4:1 para el banner.
+  const cropped = (blob: Blob, kind: 'avatar' | 'banner') => {
+    setCropping(null)
+    if (blob.size > MAX_BYTES) return setError('La imagen supera 5 MB.')
+    const p = { blob, preview: URL.createObjectURL(blob) }
+    if (kind === 'avatar') setNewAvatar(p)
+    else {
+      setNewBanner(p)
+      setBannerColor(null)
     }
   }
 
   const upload = async (blob: Blob, kind: 'avatar' | 'banner') => {
-    const path = `${conv.id}/${kind}-${Date.now()}.webp`
-    const { error: err } = await supabase.storage.from(ASSETS).upload(path, blob, { contentType: 'image/webp', cacheControl: '31536000' })
+    const type = blob.type || 'image/webp'
+    const path = `${conv.id}/${kind}-${Date.now()}.${type.includes('jpeg') ? 'jpg' : 'webp'}`
+    const { error: err } = await supabase.storage.from(ASSETS).upload(path, blob, { contentType: type, cacheControl: '31536000' })
     if (err) throw new Error(err.message)
     return supabase.storage.from(ASSETS).getPublicUrl(path).data.publicUrl
   }
@@ -183,6 +187,21 @@ export function GroupSettingsDialog({ conv, onClose }: { conv: ConversationSumma
           </div>
         </div>
       </Dialog>
+    )
+  }
+
+  if (cropping) {
+    const avatar = cropping.kind === 'avatar'
+    return (
+      <ImageCropDialog
+        file={cropping.file}
+        aspect={avatar ? 1 : 4}
+        shape="rect"
+        outputWidth={avatar ? 512 : 1600}
+        title={avatar ? 'Recortar imagen del grupo' : 'Recortar fondo de la cabecera'}
+        onCancel={() => setCropping(null)}
+        onConfirm={(blob) => cropped(blob, cropping.kind)}
+      />
     )
   }
 

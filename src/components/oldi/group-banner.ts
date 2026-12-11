@@ -21,26 +21,3 @@ export function bannerStyle(url?: string | null, color?: string | null): CSSProp
   if (color && BANNER_COLORS[color]) return { background: BANNER_COLORS[color].gradient }
   return undefined
 }
-
-// Recorta al centro con la proporción dada y reduce a webp (evita fotos de móvil de más de 5 MB).
-export async function cropToWebp(file: File, aspect: number, maxWidth: number): Promise<Blob> {
-  const bitmap = await createImageBitmap(file)
-  let sw = bitmap.width
-  let sh = Math.round(sw / aspect)
-  if (sh > bitmap.height) {
-    sh = bitmap.height
-    sw = Math.round(sh * aspect)
-  }
-  const sx = Math.round((bitmap.width - sw) / 2)
-  const sy = Math.round((bitmap.height - sh) / 2)
-  const w = Math.min(maxWidth, sw)
-  const h = Math.round(w / aspect)
-  const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
-  canvas.getContext('2d')!.drawImage(bitmap, sx, sy, sw, sh, 0, 0, w, h)
-  bitmap.close()
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('No se pudo procesar la imagen'))), 'image/webp', 0.85),
-  )
-}

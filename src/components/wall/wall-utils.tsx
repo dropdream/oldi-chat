@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
+import { RichText } from '@/components/oldi/rich-text'
+
 export const MAX_POST = 250
 
 export function graphemeCount(t: string): number {
@@ -46,7 +48,7 @@ export function PostBody({ body }: { body: string }): ReactNode {
               {p}
             </Link>
           )
-        return p
+        return p ? <RichText key={i} body={p} whole={body} inline /> : null
       })}
     </p>
   )

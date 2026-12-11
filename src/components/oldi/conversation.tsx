@@ -87,7 +87,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   const [flashing, setFlashing] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const [recording, setRecording] = useState(false)
-  const [panel, setPanel] = useState<'emojis' | 'stickers' | 'games' | null>(null)
+  const [panel, setPanel] = useState<'emojis' | 'stickers' | 'atajos' | 'games' | null>(null)
   const composerRef = useRef<HTMLDivElement>(null)
   const { containerRef, scrollToBottom } = useChatScroll()
 
@@ -439,7 +439,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
               </div>
             </div>
           )}
-          {(panel === 'emojis' || panel === 'stickers') && (
+          {(panel === 'emojis' || panel === 'stickers' || panel === 'atajos') && (
             <EmojiPanel
               className="absolute bottom-full left-2 mb-2"
               tab={panel}

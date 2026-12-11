@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { STICKERS, fluentUrl } from '@/lib/emoji'
 
+import { ShortcutsPanel } from './shortcuts-panel'
+
 // Botón 😊 con popover: pestaña Emojis (frimousse) y pestaña Stickers (Fluent 3D).
 export function EmojiPopover({
   onEmoji,
@@ -16,7 +18,7 @@ export function EmojiPopover({
   onSticker: (codepoints: string) => void
 }) {
   const [open, setOpen] = useState(false)
-  const [tab, setTab] = useState<'emojis' | 'stickers'>('emojis')
+  const [tab, setTab] = useState<'emojis' | 'stickers' | 'atajos'>('emojis')
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -67,8 +69,8 @@ export function EmojiPanel({
   onClose,
   className,
 }: {
-  tab: 'emojis' | 'stickers'
-  setTab: (t: 'emojis' | 'stickers') => void
+  tab: 'emojis' | 'stickers' | 'atajos'
+  setTab: (t: 'emojis' | 'stickers' | 'atajos') => void
   onEmoji: (emoji: string) => void
   onSticker: (codepoints: string) => void
   onClose: () => void
@@ -82,7 +84,7 @@ export function EmojiPanel({
       )}
     >
       <div className="flex gap-1 border-b border-slate-200/70 p-1.5">
-        {(['emojis', 'stickers'] as const).map((t) => (
+        {(['emojis', 'stickers', 'atajos'] as const).map((t) => (
           <button
             key={t}
             type="button"
@@ -92,11 +94,13 @@ export function EmojiPanel({
               tab === t ? 'bg-aero-blue text-white' : 'text-slate-600 hover:bg-sky-50',
             )}
           >
-            {t === 'emojis' ? 'Emojis' : 'Stickers'}
+            {t === 'emojis' ? 'Emojis' : t === 'stickers' ? 'Stickers' : 'Atajos MSN'}
           </button>
         ))}
       </div>
-      {tab === 'emojis' ? (
+      {tab === 'atajos' ? (
+        <ShortcutsPanel onInsert={onEmoji} />
+      ) : tab === 'emojis' ? (
         <EmojiPicker.Root
           locale="es"
           columns={8}

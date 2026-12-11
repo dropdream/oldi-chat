@@ -1,68 +1,95 @@
 'use client'
 
-import { MessageCircle } from 'lucide-react'
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
+import { ContactMenu } from '@/components/contacts/ContactMenu'
 import { Avatar } from '@/components/oldi/avatar'
 import { useShell } from '@/components/oldi/shell-context'
 import { PROFILE_COLUMNS, type Profile } from '@/components/oldi/types'
+import { FollowButton, useFollow } from '@/components/social/FollowButton'
+import { FriendshipButton } from '@/components/social/FriendshipButton'
+import { FollowLists } from '@/components/social/FollowLists'
 import { ProfileWall } from '@/components/wall/ProfileWall'
-import { ContactMenu } from '@/components/contacts/ContactMenu'
 import { createClient } from '@/lib/supabase/client'
+
+type PublicProfile = Profile & { interests: string[] | null }
 
 export default function PublicProfilePage() {
   const { username } = useParams<{ username: string }>()
-  const { me, openDirect } = useShell()
+  const { me } = useShell()
   const supabase = useMemo(() => createClient(), [])
-  const [profile, setProfile] = useState<Profile | null | undefined>(undefined)
-  const [canView, setCanView] = useState(false)
+  const [profile, setProfile] = useState<PublicProfile | null | undefined>(undefined)
 
   useEffect(() => {
     supabase
       .from('profiles')
-      .select(PROFILE_COLUMNS)
+      .select(`${PROFILE_COLUMNS}, interests`)
       .ilike('username', decodeURIComponent(username))
       .maybeSingle()
-      .then(async ({ data }) => {
-        const p = data as Profile | null
-        setProfile(p)
-        if (p) {
-          const { data: ok } = await supabase.rpc('can_view_wall', { author: p.id })
-          setCanView(!!ok)
-        }
-      })
+      .then(({ data }) => setProfile((data as PublicProfile | null) ?? null))
   }, [username, supabase])
 
   if (profile === undefined) return <p className="p-8 text-center text-slate-400">Cargando…</p>
   if (!profile) return <p className="p-8 text-center text-slate-500">No existe @{username}</p>
-  const self = profile.id === me.id
+  return <ProfileView profile={profile} self={profile.id === me.id} meId={me.id} />
+}
+
+function ProfileView({ profile, self, meId }: { profile: PublicProfile; self: boolean; meId: string }) {
+  const { following, counts, toggle, error } = useFollow(meId, profile.id)
+  const [lists, setLists] = useState<'followers' | 'following' | null>(null)
 
   return (
     <div className="flex-1 overflow-y-auto p-4 md:p-8">
       <div className="mx-auto flex max-w-xl flex-col gap-5">
-        <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-br from-blue-600 to-sky-400 p-5 text-white">
-          <Avatar url={profile.avatar_url} name={profile.display_name} seed={profile.username} size={72} status={profile.status} />
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl font-bold">{profile.display_name}</h1>
-            <p className="text-sm text-white/80">@{profile.username}</p>
-            {profile.personal_message && <p className="mt-1 truncate text-sm text-white/90">{profile.personal_message}</p>}
+        <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-sky-400 p-5 text-white">
+          <div className="flex items-center gap-4">
+            <Avatar url={profile.avatar_url} name={profile.display_name} seed={profile.username} size={72} status={profile.status} />
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-xl font-bold">{profile.display_name}</h1>
+              <p className="text-sm text-white/80">@{profile.username}</p>
+              {profile.personal_message && <p className="mt-1 truncate text-sm text-white/90">{profile.personal_message}</p>}
+            </div>
+            {!self && <ContactMenu person={profile} variant="header" />}
           </div>
-          {!self && <ContactMenu person={profile} variant="header" />}
-          {!self && (
-            <button onClick={() => openDirect(profile.id)} className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow">
-              <MessageCircle className="size-4" /> Enviar mensaje
+
+          <dl className="mt-4 flex gap-5 text-sm">
+            <button type="button" onClick={() => setLists('followers')} className="min-h-11 text-left hover:underline">
+              <dt className="text-white/80">Seguidores</dt>
+              <dd className="text-lg font-bold">{counts.followers}</dd>
             </button>
+            <button type="button" onClick={() => setLists('following')} className="min-h-11 text-left hover:underline">
+              <dt className="text-white/80">Siguiendo</dt>
+              <dd className="text-lg font-bold">{counts.following}</dd>
+            </button>
+            <div className="min-h-11">
+              <dt className="text-white/80">Posts</dt>
+              <dd className="text-lg font-bold">{counts.posts}</dd>
+            </div>
+          </dl>
+
+          {profile.interests && profile.interests.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {profile.interests.map((t) => (
+                <span key={t} className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold">
+                  {t}
+                </span>
+              ))}
+            </div>
           )}
+
+          {!self && (
+            <div className="mt-4 flex flex-wrap items-center gap-2 [&_button]:!shadow-none">
+              <FollowButton following={following} onToggle={toggle} />
+              <FriendshipButton person={profile} />
+            </div>
+          )}
+          {error && <p role="alert" className="mt-2 text-xs font-semibold text-white">{error}</p>}
         </div>
-        {canView ? (
-          <ProfileWall userId={profile.id} />
-        ) : (
-          <p className="rounded-2xl border border-sky-100 bg-sky-50 p-5 text-center text-slate-600">
-            Habla con @{profile.username} para ver su muro.
-          </p>
-        )}
+
+        <ProfileWall userId={profile.id} />
       </div>
+      {lists && <FollowLists userId={profile.id} kind={lists} onClose={() => setLists(null)} />}
     </div>
   )
 }

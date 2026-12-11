@@ -11,6 +11,7 @@ import { Avatar } from '@/components/oldi/avatar'
 import { useShell } from '@/components/oldi/shell-context'
 import { ProfileWall } from '@/components/wall/ProfileWall'
 import { WallSidebar } from '@/components/wall/WallSidebar'
+import { MySocial } from '@/components/social/MySocial'
 import { ProfileInterests } from '@/components/interests/ProfileInterests'
 import { SuggestedGroups } from '@/components/interests/SuggestedGroups'
 import { BlockedUsers } from '@/components/contacts/BlockedUsers'
@@ -163,6 +164,7 @@ export default function ProfilePage() {
 
         <ProfileWall userId={me.id} editable trending={false} />
 
+        <MySocial />
         <ProfileInterests userId={me.id} onSaved={() => setSuggestKey((k) => k + 1)} />
         <SuggestedGroups refreshKey={suggestKey} />
         <BlockedUsers />

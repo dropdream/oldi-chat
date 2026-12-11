@@ -27,6 +27,7 @@ import type { Message, Profile } from './types'
 import { SharedPostCard, type SharedPost } from '@/components/wall/SharedPostCard'
 import { ContactMenu } from '@/components/contacts/ContactMenu'
 import { unblockUser, useContactMeta } from '@/components/contacts/contact-meta'
+import { FriendshipButton } from '@/components/social/FriendshipButton'
 import { GroupInterestsDialog } from '@/components/interests/GroupInterestsDialog'
 import { bannerStyle } from './group-banner'
 import { GroupSettingsDialog } from './group-settings'
@@ -185,7 +186,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
       .select()
       .single()
     if (!error && data) setMessages((cur) => (cur.some((x) => x.id === data.id) ? cur : [...cur, data as Message]))
-    setSendError(error ? (/bloque|No puedes enviar/i.test(error.message) ? 'No puedes enviar mensajes a este usuario' : null) : null)
+    setSendError(error ? (/bloque|No puedes enviar/i.test(error.message) ? 'No puedes enviar mensajes a este usuario' : /Solo puedes escribirle/i.test(error.message) ? 'Solo puedes escribirle a tus contactos. Envíale una solicitud de amistad.' : null) : null)
     return error
   }
 
@@ -410,6 +411,13 @@ export function Conversation({ conversationId }: { conversationId: string }) {
               Desbloquear
             </button>
           </div>
+        ) : conv?.type === 'direct' && other && !contacts.some((c) => c.id === other.id) ? (
+          <div className="flex flex-col gap-2 border-t border-white/70 bg-white/80 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm text-[#0A2A5E]">
+            <span>
+              Para escribirle a <b>@{other.username}</b>, envíale una solicitud de amistad.
+            </span>
+            <FriendshipButton person={other} />
+          </div>
         ) : (
         <div ref={composerRef} className="relative border-t border-white/70 bg-white/70">
           {sendError && (
@@ -612,12 +620,12 @@ function MessageRow({
   return (
     <div className={cn('flex gap-2', mine ? 'justify-end' : 'justify-start', !grouped && 'mt-3')}>
       {!mine && (
-        <div className="w-7 shrink-0">{!grouped && <Avatar url={sender?.avatar_url} name={sender?.display_name} seed={sender?.username} size={24} />}</div>
+        <div className="w-7 shrink-0">{!grouped && (sender ? <Link href={`/app/u/${sender.username}`} aria-label={`Perfil de ${sender.display_name}`}><Avatar url={sender.avatar_url} name={sender.display_name} seed={sender.username} size={24} /></Link> : <Avatar size={24} />)}</div>
       )}
       <div className={cn('flex max-w-[75%] flex-col', mine && 'items-end')}>
         {!grouped && (
           <span className="mb-0.5 px-1 text-[11px] text-slate-500">
-            {!mine && showSender && <b className="mr-1 font-semibold text-slate-700">{sender?.display_name ?? 'Alguien'}</b>}
+            {!mine && showSender && (sender ? <Link href={`/app/u/${sender.username}`} className="mr-1 font-semibold text-slate-700 hover:underline"><b>{sender.display_name}</b></Link> : <b className="mr-1 font-semibold text-slate-700">Alguien</b>)}
             {time}
           </span>
         )}

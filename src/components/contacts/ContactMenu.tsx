@@ -175,7 +175,7 @@ export function ContactMenu({ person, variant = 'row' }: { person: Person; varia
             style={{ left: pos.x, top: pos.y }}
             className="fixed z-[105] w-60 rounded-xl border border-[#0A3D91]/15 bg-white p-1.5 text-[#0A2A5E] shadow-[0_12px_32px_rgba(10,61,145,0.22)]"
           >
-            {!isBlocked && (
+            {!isBlocked && isContact && (
               <button role="menuitem" className={item} onClick={toggleFav}>
                 <Star className={`size-4 ${isFav ? 'fill-amber-400 text-amber-500' : ''}`} />
                 {isFav ? 'Quitar de mejores amigos' : 'Añadir a mejores amigos'}
@@ -202,7 +202,7 @@ export function ContactMenu({ person, variant = 'row' }: { person: Person; varia
       {pending === 'remove' && (
         <ConfirmDialog
           title="Eliminar contacto"
-          body={`${person.display_name} dejará de aparecer en tu lista de contactos. No se borra la conversación ni se bloquea a la persona.`}
+          body={`${person.display_name} dejará de ser tu contacto (y tú el suyo). No se borra la conversación ni se bloquea a la persona; para volver a escribirse habrá que enviar una nueva solicitud de amistad.`}
           confirmLabel="Eliminar"
           danger
           busy={busy}

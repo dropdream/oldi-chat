@@ -59,14 +59,16 @@ export function useContactMeta(): ContactMeta {
 
 // ── Acciones (devuelven el mensaje de error o null) ──
 export async function setFavorite(meId: string, personId: string, favorite: boolean): Promise<string | null> {
-  // upsert: si aún no es contacto (solo tengo un chat 1:1), lo agrega como contacto favorito.
-  const { error } = await createClient().from('contacts').upsert({ user_id: meId, contact_id: personId, favorite })
+  // Solo contactos (la amistad se crea por solicitud aceptada).
+  const { error } = await createClient().from('contacts').update({ favorite }).eq('user_id', meId).eq('contact_id', personId)
   await reloadContactMeta()
   return error?.message ?? null
 }
 
 export async function removeContact(meId: string, personId: string): Promise<string | null> {
-  const { error } = await createClient().from('contacts').delete().eq('user_id', meId).eq('contact_id', personId)
+  // Eliminar contacto rompe la amistad en ambas direcciones (ya no pueden escribirse hasta una nueva solicitud).
+  void meId
+  const { error } = await createClient().rpc('remove_contact', { target: personId })
   await reloadContactMeta()
   return error?.message ?? null
 }

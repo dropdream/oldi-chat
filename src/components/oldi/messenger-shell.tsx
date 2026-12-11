@@ -7,6 +7,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ContactMenu } from '@/components/contacts/ContactMenu'
 import { useContactMeta } from '@/components/contacts/contact-meta'
+import { RequestsList } from '@/components/social/RequestsSection'
+import { sendRequest, useRequests } from '@/components/social/requests'
 
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
@@ -30,6 +32,8 @@ export function MessengerShell({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams()
   const [tab, setTab] = useState<Tab>('chats')
   const openConv = searchParams.get('c')
+  const { me: shellMe } = useShell()
+  const pendingRequests = useRequests(shellMe.id).incoming.length
 
   const isPlaces = pathname.startsWith('/app/places')
   const isProfile = pathname.startsWith('/app/profile')
@@ -48,7 +52,7 @@ export function MessengerShell({ children }: { children: React.ReactNode }) {
         <span className="mb-2 flex size-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#0B5FFF] to-[#38BDF8] shadow-md">
           <BuddyLogo size={28} />
         </span>
-        <RailButton label="Chats" active={isHome && tab === 'chats'} href="/app" onClick={() => setTab('chats')}>
+        <RailButton label="Chats" active={isHome && tab === 'chats'} href="/app" onClick={() => setTab('chats')} badge={pendingRequests}>
           <MessageCircle className="size-5" />
         </RailButton>
         <RailButton label="Grupos" active={isHome && tab === 'groups'} href="/app" onClick={() => setTab('groups')}>
@@ -112,12 +116,14 @@ function RailButton({
   active,
   href,
   onClick,
+  badge,
   children,
 }: {
   label: string
   active: boolean
   href: string
   onClick?: () => void
+  badge?: number
   children: React.ReactNode
 }) {
   return (
@@ -127,11 +133,16 @@ function RailButton({
       title={label}
       aria-label={label}
       className={cn(
-        'flex size-10 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white hover:text-aero-blue focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:ring-offset-2 focus-visible:outline-none',
+        'relative flex size-10 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white hover:text-aero-blue focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:ring-offset-2 focus-visible:outline-none',
         active && 'bg-aero-blue text-white shadow-md hover:bg-aero-blue hover:text-white',
       )}
     >
       {children}
+      {!!badge && (
+        <span aria-label={`${badge} solicitudes pendientes`} className="absolute -top-1 -right-1 flex min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] leading-4 font-bold text-white">
+          {badge}
+        </span>
+      )}
     </Link>
   )
 }
@@ -296,6 +307,8 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
   const groups = conversations.filter(
     (c) => c.type === 'group' && (!query || (c.name ?? '').toLowerCase().includes(query.toLowerCase())),
   )
+  const { incoming } = useRequests(me.id)
+  const incomingCount = incoming.length
   const { favorites, blocked } = useContactMeta()
   const favs = people.filter((p) => favorites.has(p.id) && !blocked.has(p.id))
   const rest = people.filter((p) => !favs.includes(p))
@@ -336,6 +349,11 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
       <div className="flex-1 overflow-y-auto px-2 pb-4">
         {tab === 'chats' && (
           <>
+            {incomingCount > 0 && (
+              <Section title={`Solicitudes (${incomingCount})`}>
+                <RequestsList compact />
+              </Section>
+            )}
             {favs.length > 0 && (
               <Section title={`⭐ Mejores amigos (${favs.length})`}>
                 {favs.map((p) => (
@@ -516,11 +534,13 @@ function AddContactDialog({ onClose }: { onClose: () => void }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [sent, setSent] = useState<string | null>(null)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setBusy(true)
     setError(null)
+    setSent(null)
     const v = value.trim().replace(/^@/, '')
     let id: string | undefined
     if (v.includes('@')) {
@@ -533,26 +553,27 @@ function AddContactDialog({ onClose }: { onClose: () => void }) {
     if (!id) setError('No encontramos a nadie con ese usuario o correo.')
     else if (id === me.id) setError('Ese eres tú 🙂')
     else {
-      const { error } = await supabase.from('contacts').upsert({ user_id: me.id, contact_id: id })
-      if (error) setError(error.message)
+      const r = await sendRequest(me.id, id)
+      if (r.error) setError(r.error)
       else {
         await refreshContacts()
-        onClose()
+        setSent(r.status === 'accepted' ? 'Ya tenía una solicitud tuya: ¡ahora son contactos!' : 'Solicitud enviada. Podrán escribirse cuando la acepte.')
       }
     }
     setBusy(false)
   }
 
   return (
-    <Dialog title="Añadir un contacto" onClose={onClose}>
+    <Dialog title="Enviar solicitud de amistad" onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-3 text-sm">
         <label className="grid gap-1">
           <span className="text-slate-600">Usuario o correo electrónico</span>
           <input autoFocus className="aero-input" value={value} onChange={(e) => setValue(e.target.value)} placeholder="nubecita_92 o amigo@correo.com" required />
         </label>
         {error && <p className="text-red-600">{error}</p>}
+        {sent && <p role="status" className="font-semibold text-[#0A3D91]">{sent}</p>}
         <button className="aero-btn" disabled={busy}>
-          {busy ? 'Buscando…' : 'Añadir'}
+          {busy ? 'Enviando…' : 'Enviar solicitud'}
         </button>
       </form>
     </Dialog>

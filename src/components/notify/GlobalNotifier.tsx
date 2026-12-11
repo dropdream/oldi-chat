@@ -9,8 +9,10 @@ import { claimNudgeSlot, installNudgeAudioUnlock, playNudgeSound, prefersReduced
 import { useShell } from '@/components/oldi/shell-context'
 import { PROFILE_COLUMNS, type Message, type Profile } from '@/components/oldi/types'
 import { createClient } from '@/lib/supabase/client'
+import { useRequestWatcher } from '@/components/social/useRequestWatcher'
 
-type Notice = { id: number; conversationId?: string; directUserId?: string; sender: Profile; title: string; text: string }
+type NoticeAction = { label: string; run: () => void; primary?: boolean }
+type Notice = { id: number; conversationId?: string; directUserId?: string; sender: Profile; title: string; text: string; actions?: NoticeAction[] }
 
 // Otros módulos (p. ej. «X acaba de iniciar sesión») publican avisos en la misma pila.
 export function pushNotice(n: Omit<Notice, 'id'>) {
@@ -51,6 +53,7 @@ export function GlobalNotifier() {
   const seq = useRef(0)
   const data = useRef({ contacts, conversations })
   const blocked = useRef(new Set<string>())
+  useRequestWatcher()
 
   useEffect(() => {
     data.current = { contacts, conversations }
@@ -161,7 +164,8 @@ export function GlobalNotifier() {
           onOpen={() => {
             dismiss(n.id)
             if (n.directUserId) void openDirect(n.directUserId)
-            else router.push(`/app?c=${n.conversationId}`)
+            else if (n.conversationId) router.push(`/app?c=${n.conversationId}`)
+            else router.push(`/app/u/${n.sender.username}`)
           }}
         />
       ))}
@@ -191,6 +195,23 @@ function Toast({ n, onOpen, onClose }: { n: Notice; onOpen: () => void; onClose:
           <span className="line-clamp-2 break-words text-slate-600">{n.text}</span>
         </span>
       </button>
+      {n.actions && (
+        <div className="flex gap-2 px-3.5 pb-3">
+          {n.actions.map((a) => (
+            <button
+              key={a.label}
+              type="button"
+              onClick={() => {
+                a.run()
+                onClose()
+              }}
+              className={`h-11 min-w-11 flex-1 rounded-xl px-3 text-sm font-bold ${a.primary ? 'bg-[#0B5FFF] text-white hover:bg-[#0A3D91]' : 'border border-[#0A3D91]/25 bg-white text-[#0A3D91] hover:bg-[#EAF3FF]'}`}
+            >
+              {a.label}
+            </button>
+          ))}
+        </div>
+      )}
       <button
         type="button"
         aria-label="Cerrar aviso"

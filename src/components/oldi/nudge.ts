@@ -1,31 +1,63 @@
-// Zumbido: sonido corto propio (WebAudio, sin samples), vibración en móvil y límite de 1 cada 10 s.
+// Zumbido: sonido (public/sounds/nudge.mp3), vibración en móvil y límite de 1 cada 10 s.
 export const NUDGE_COOLDOWN_MS = 10_000
+const SRC = '/sounds/nudge.mp3'
+const VOLUME = 0.8
 
-let ctx: AudioContext | null = null
+let audio: HTMLAudioElement | null = null
+let unlocked = false
+let listening = false
 
-// Dos ráfagas graves cortas (~0,32 s en total), generadas con osciladores.
-export function playNudgeSound() {
+// Un único HTMLAudioElement precargado; se reutiliza (currentTime = 0) en cada zumbido.
+function getAudio(): HTMLAudioElement | null {
+  if (typeof window === 'undefined') return null
+  if (!audio) {
+    audio = new Audio(SRC)
+    audio.preload = 'auto'
+    audio.volume = VOLUME
+    audio.load()
+  }
+  return audio
+}
+
+// Política de autoplay: el navegador solo permite sonar tras una interacción. En la primera pulsación/tecla
+// se hace un play()+pause() silencioso para "desbloquear" el elemento; así el zumbido RECIBIDO por Realtime suena.
+export function installNudgeAudioUnlock() {
+  if (typeof window === 'undefined' || listening) return
+  listening = true
+  const events = ['pointerdown', 'keydown'] as const
+  const cleanup = () => events.forEach((e) => window.removeEventListener(e, unlock, true))
+  function unlock() {
+    if (unlocked) return cleanup()
+    const a = getAudio()
+    if (!a) return
+    a.muted = true
+    a.play()
+      .then(() => {
+        a.pause()
+        a.currentTime = 0
+        a.muted = false
+        unlocked = true
+        cleanup()
+      })
+      .catch(() => {
+        a.muted = false // se reintenta en la próxima interacción
+      })
+  }
+  events.forEach((e) => window.addEventListener(e, unlock, true))
+}
+
+// Reproduce el zumbido. Si el navegador lo rechaza (sin interacción previa) devuelve false y la sacudida sigue igual.
+export async function playNudgeSound(): Promise<boolean> {
+  const a = getAudio()
+  if (!a) return false
   try {
-    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!AC) return
-    ctx ??= new AC()
-    if (ctx.state === 'suspended') void ctx.resume()
-    const t0 = ctx.currentTime
-    ;[0, 0.17].forEach((delay, i) => {
-      const osc = ctx!.createOscillator()
-      const gain = ctx!.createGain()
-      osc.type = 'triangle'
-      osc.frequency.setValueAtTime(i === 0 ? 330 : 247, t0 + delay)
-      osc.frequency.exponentialRampToValueAtTime(i === 0 ? 220 : 165, t0 + delay + 0.13)
-      gain.gain.setValueAtTime(0.0001, t0 + delay)
-      gain.gain.exponentialRampToValueAtTime(0.22, t0 + delay + 0.015)
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + 0.14)
-      osc.connect(gain).connect(ctx!.destination)
-      osc.start(t0 + delay)
-      osc.stop(t0 + delay + 0.15)
-    })
+    a.muted = false
+    a.volume = VOLUME
+    a.currentTime = 0
+    await a.play()
+    return true
   } catch {
-    // Sin audio disponible o bloqueado por el navegador: el zumbido sigue siendo visual.
+    return false
   }
 }
 

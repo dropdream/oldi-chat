@@ -18,7 +18,7 @@ import type { Attachment } from '@/lib/media/types'
 import { Avatar } from './avatar'
 import { BuddyLogo } from './buddy-logo'
 import { RichText, isBigEmoji } from './rich-text'
-import { NUDGE_COOLDOWN_MS, playNudgeSound, prefersReducedMotion, vibrateNudge } from './nudge'
+import { NUDGE_COOLDOWN_MS, installNudgeAudioUnlock, playNudgeSound, prefersReducedMotion, vibrateNudge } from './nudge'
 import { fluentUrl } from '@/lib/emoji'
 import { Dialog, MemberPicker } from './messenger-shell'
 import { useShell } from './shell-context'
@@ -94,7 +94,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
     const now = Date.now()
     if (now - lastShake.current < NUDGE_COOLDOWN_MS) return
     lastShake.current = now
-    playNudgeSound()
+    void playNudgeSound() // si el navegador lo rechaza, la sacudida/destello igual se muestra
     vibrateNudge()
     if (prefersReducedMotion()) {
       setFlashing(false)
@@ -105,6 +105,11 @@ export function Conversation({ conversationId }: { conversationId: string }) {
     setShaking(false)
     requestAnimationFrame(() => setShaking(true))
     setTimeout(() => setShaking(false), 600)
+  }, [])
+
+  // Desbloquea el audio del zumbido en la primera interacción (política de autoplay) y precarga el archivo.
+  useEffect(() => {
+    installNudgeAudioUnlock()
   }, [])
 
   useEffect(() => {

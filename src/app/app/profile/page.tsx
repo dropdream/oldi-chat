@@ -11,6 +11,8 @@ import { Avatar } from '@/components/oldi/avatar'
 import { useShell } from '@/components/oldi/shell-context'
 import { ProfileWall } from '@/components/wall/ProfileWall'
 import { WallSidebar } from '@/components/wall/WallSidebar'
+import { ProfileInterests } from '@/components/interests/ProfileInterests'
+import { SuggestedGroups } from '@/components/interests/SuggestedGroups'
 import { STATUSES, STATUS_LABEL, type Status } from '@/components/oldi/status'
 
 const ANON_DOMAIN = '@anon.oldichat.app'
@@ -37,6 +39,7 @@ export default function ProfilePage() {
   const { me, setMe } = useShell()
   const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
+  const [suggestKey, setSuggestKey] = useState(0)
 
   const [username, setUsername] = useState(me.username)
   const [displayName, setDisplayName] = useState(me.display_name)
@@ -138,6 +141,9 @@ export default function ProfilePage() {
         </div>
 
         <ProfileWall userId={me.id} editable trending={false} />
+
+        <ProfileInterests userId={me.id} onSaved={() => setSuggestKey((k) => k + 1)} />
+        <SuggestedGroups refreshKey={suggestKey} />
 
         <Card title="Imagen para mostrar">
           <Dropzone {...upload} className="!border-sky-300 !bg-white/60">

@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, BellRing, MapPin, Send, Smile, Sticker, UserPlus, Gamepad2 } from 'lucide-react'
+import { ArrowLeft, BellRing, MapPin, Send, Smile, Sticker, Tags, UserPlus, Gamepad2 } from 'lucide-react'
 import Link from 'next/link'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -25,6 +25,7 @@ import { useShell } from './shell-context'
 import { STATUS_LABEL } from './status'
 import type { Message, Profile } from './types'
 import { SharedPostCard, type SharedPost } from '@/components/wall/SharedPostCard'
+import { GroupInterestsDialog } from '@/components/interests/GroupInterestsDialog'
 
 // El selector (frimousse + datos de emojibase) se carga solo al abrir el panel.
 const EmojiPanel = dynamic(() => import('./emoji-popover').then((m) => m.EmojiPanel), {
@@ -70,6 +71,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   const [shaking, setShaking] = useState(false)
   const [typing, setTyping] = useState<Record<string, number>>({})
   const [adding, setAdding] = useState(false)
+  const [editingInterests, setEditingInterests] = useState(false)
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
   const [dragging, setDragging] = useState(false)
   const channelRef = useRef<RealtimeChannel | null>(null)
@@ -300,6 +302,11 @@ export function Conversation({ conversationId }: { conversationId: string }) {
             </Link>
           )}
           {conv?.type === 'group' && (
+            <button onClick={() => setEditingInterests(true)} title="Intereses del grupo" aria-label="Intereses del grupo" className="rounded-lg p-1.5 hover:bg-white/15">
+              <Tags className="size-4" />
+            </button>
+          )}
+          {conv?.type === 'group' && (
             <button onClick={() => setAdding(true)} title="Añadir miembros" aria-label="Añadir miembros" className="rounded-lg p-1.5 hover:bg-white/15">
               <UserPlus className="size-4" />
             </button>
@@ -472,6 +479,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
           onClose={() => setPendingFiles((cur) => cur.slice(1))}
         />
       )}
+      {editingInterests && <GroupInterestsDialog conversationId={conversationId} onClose={() => setEditingInterests(false)} />}
       {adding && conv && (
         <AddMembersDialog
           conversationId={conversationId}

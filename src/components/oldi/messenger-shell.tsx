@@ -285,6 +285,14 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
     return map
   }, [conversations, me.id])
 
+  // Si ya hay un 1:1 se abre directo (get_or_create_direct falla con bloqueo, y el bloqueador debe poder ver el chat).
+  const router = useRouter()
+  const openPerson = (id: string) => {
+    const conv = directByPerson.get(id)
+    if (conv) router.push(`/app?c=${conv}`)
+    else void openDirect(id)
+  }
+
   const groups = conversations.filter(
     (c) => c.type === 'group' && (!query || (c.name ?? '').toLowerCase().includes(query.toLowerCase())),
   )
@@ -336,7 +344,7 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
                     p={p}
                     active={!!openConv && directByPerson.get(p.id) === openConv}
                     unread={unread.has(directByPerson.get(p.id) ?? '')}
-                    onClick={() => openDirect(p.id)}
+                    onClick={() => openPerson(p.id)}
                   />
                 ))}
               </Section>
@@ -348,7 +356,7 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
                   p={p}
                   active={!!openConv && directByPerson.get(p.id) === openConv}
                   unread={unread.has(directByPerson.get(p.id) ?? '')}
-                  onClick={() => openDirect(p.id)}
+                  onClick={() => openPerson(p.id)}
                 />
               ))}
             </Section>
@@ -359,7 +367,7 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
                   p={p}
                   active={!!openConv && directByPerson.get(p.id) === openConv}
                   unread={unread.has(directByPerson.get(p.id) ?? '')}
-                  onClick={() => openDirect(p.id)}
+                  onClick={() => openPerson(p.id)}
                 />
               ))}
             </Section>

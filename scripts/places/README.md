@@ -10,7 +10,23 @@ arts_centre; `leisure=park`; `tourism` museum, gallery, attraction; solo con `na
 multipolígonos se guardan en su centroide. Tags guardados: cuisine, opening_hours, website, phone,
 wheelchair, outdoor_seating.
 
-## Re-importar (mensual)
+## Reimportación automática (GitHub Actions)
+
+[`.github/workflows/places-import.yml`](../../.github/workflows/places-import.yml) corre el día 3 de cada mes
+(y a mano con *Run workflow*): descarga el extracto, verifica el md5, filtra con pyosmium e importa (~2 min).
+Usa los secretos del repo `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`.
+
+- **Bajas**: lo que ya no está en OSM se **oculta** (`places.removed_at`, `places_near` lo excluye) si tiene
+  eventos, o se **borra** si no. Si una corrida trae < 80 % de los lugares activos, no hay bajas
+  (`status = 'skipped_removals'`).
+- **Registro**: cada corrida queda en `public.place_imports` (filas, bajas, estado, notas; solo service role).
+
+```sql
+select id, status, rows_upserted, rows_removed, rows_hidden, started_at, finished_at - started_at
+from place_imports order by id desc limit 5;
+```
+
+## Re-importar a mano
 
 Trabaja fuera del repo (el `.pbf` pesa ~350 MB). Requisitos: Python 3.10+ y Node 20+.
 

@@ -8,17 +8,17 @@ import { useShell } from '@/components/oldi/shell-context'
 import { createClient } from '@/lib/supabase/client'
 import { Trending } from './ProfileWall'
 
-const SANTIAGO = { lat: -33.4489, lon: -70.6693 }
+export const SANTIAGO = { lat: -33.4489, lon: -70.6693 }
 const RADIUS_KM = 3
 const STATUS_COLOR: Record<string, string> = { online: '#22c55e', away: '#facc15', busy: '#ef4444', offline: '#94a3b8' }
 
-function km(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+export function km(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
   const r = (d: number) => (d * Math.PI) / 180
   const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2
   return 2 * 6371 * Math.asin(Math.sqrt(h))
 }
 
-function useLocation() {
+export function useLocation() {
   const [loc, setLoc] = useState<{ lat: number; lon: number } | null>(null)
   useEffect(() => {
     if (!navigator.geolocation) return setLoc(SANTIAGO)
@@ -31,7 +31,7 @@ function useLocation() {
   return loc
 }
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+export function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="rounded-2xl border border-white/70 bg-white/60 p-4 shadow-sm backdrop-blur-xl">
       <h3 className="mb-2 text-sm font-bold text-slate-900">{title}</h3>

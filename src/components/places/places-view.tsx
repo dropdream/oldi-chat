@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, List, LocateFixed, RefreshCw, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -46,6 +47,8 @@ export default function PlacesView() {
   const [userId, setUserId] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const reqId = useRef(0);
+  const lugarId = useSearchParams().get("lugar"); // /app/places?lugar=<id>: abre ese lugar (desde el feed)
+  const lugarDone = useRef(false);
   const started = useRef(false);
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -103,6 +106,23 @@ export default function PlacesView() {
     loadEvents();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (!lugarId || lugarDone.current || places.length === 0) return;
+    lugarDone.current = true;
+    const found = places.find((p) => p.id === lugarId);
+    if (found) {
+      setSelectedId(found.id);
+      setFlyTo({ lat: found.lat, lon: found.lon });
+      return;
+    }
+    supabase.from("places").select("id, name, category, lat, lon, address, tags").eq("id", lugarId).maybeSingle().then(({ data }) => {
+      if (!data) return;
+      setPlaces((cur) => [...cur, { ...(data as Place), distance: 0, upcoming_events: 0 }]);
+      setSelectedId(data.id);
+      setFlyTo({ lat: data.lat, lon: data.lon });
+    });
+  }, [lugarId, places, supabase]);
 
   const origin = me ?? searchCenter;
   const visible = useMemo(() => {

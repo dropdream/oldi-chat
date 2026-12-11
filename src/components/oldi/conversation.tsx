@@ -386,7 +386,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
               showSender={conv?.type === 'group'}
               meId={me.id}
               members={membersById}
-              senderBlocked={!!m.sender_id && blocked.has(m.sender_id)}
+              senderBlocked={conv?.type === 'group' && !!m.sender_id && blocked.has(m.sender_id)}
             />
             </Fragment>
           ))}

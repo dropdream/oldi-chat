@@ -1,5 +1,6 @@
 'use client'
 
+import { useContactMeta } from '@/components/contacts/contact-meta'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
@@ -33,6 +34,7 @@ export function Trending() {
 export function PostList({ userId, tag }: { userId?: string; tag?: string }) {
   const supabase = useMemo(() => createClient(), [])
   const [posts, setPosts] = useState<WallPost[] | null>(null)
+  const { blocked } = useContactMeta()
 
   const load = useCallback(async () => {
     if (tag) {
@@ -62,10 +64,11 @@ export function PostList({ userId, tag }: { userId?: string; tag?: string }) {
   }, [load, supabase, tag, userId])
 
   if (posts === null) return <p className="py-6 text-center text-sm text-slate-400">Cargando…</p>
-  if (posts.length === 0) return <p className="py-6 text-center text-sm text-slate-400">Aún no hay publicaciones.</p>
+  const visible = posts.filter((p) => !blocked.has(p.author_id)) // oculta publicaciones de usuarios que bloqueé
+  if (visible.length === 0) return <p className="py-6 text-center text-sm text-slate-400">Aún no hay publicaciones.</p>
   return (
     <div>
-      {posts.map((p) => (
+      {visible.map((p) => (
         <PostCard key={p.id} post={p} onDeleted={(id) => setPosts((l) => l?.filter((x) => x.id !== id) ?? null)} />
       ))}
     </div>

@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, BellRing, MapPin, Send, Smile, Sticker, UserPlus } from 'lucide-react'
+import { ArrowLeft, BellRing, MapPin, Send, Smile, Sticker, UserPlus, Gamepad2 } from 'lucide-react'
 import Link from 'next/link'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -79,7 +79,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   const [flashing, setFlashing] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const [recording, setRecording] = useState(false)
-  const [panel, setPanel] = useState<'emojis' | 'stickers' | null>(null)
+  const [panel, setPanel] = useState<'emojis' | 'stickers' | 'games' | null>(null)
   const composerRef = useRef<HTMLDivElement>(null)
   const { containerRef, scrollToBottom } = useChatScroll()
 
@@ -352,7 +352,31 @@ export function Conversation({ conversationId }: { conversationId: string }) {
 
         {/* Barra de herramientas (estilo WLM) + caja de texto */}
         <div ref={composerRef} className="relative border-t border-white/70 bg-white/70">
-          {panel && (
+          {panel === 'games' && (
+            <div className="aero-glass absolute bottom-full left-2 z-30 mb-2 flex w-[300px] max-w-[calc(100vw-24px)] flex-col gap-2 !bg-white/95 p-3">
+              <p className="px-1 text-xs font-semibold tracking-wide text-aero-blue-dark uppercase">Juegos</p>
+              <a
+                href="https://supahappiness.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setPanel(null)}
+                className="flex items-center gap-3 rounded-xl border border-sky-100 bg-white p-3 hover:border-aero-blue hover:bg-sky-50"
+              >
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#38BDF8] to-[#0B5FFF] text-2xl">😊</span>
+                <span className="min-w-0 flex-1">
+                  <b className="block text-sm text-aero-text">SupaHappiness</b>
+                  <span className="text-xs text-slate-500">Se abre en una pestaña nueva</span>
+                </span>
+                <span className="text-sm font-semibold text-aero-blue">Jugar ↗</span>
+              </a>
+              <div aria-disabled="true" className="flex items-center gap-3 rounded-xl border border-dashed border-slate-200 bg-white/60 p-3 opacity-60">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-2xl">🎲</span>
+                <b className="flex-1 text-sm text-slate-600">Más juegos pronto</b>
+                <span className="rounded-full bg-[#E8F1FF] px-2 py-0.5 text-[11px] font-semibold text-[#0A3D91]">Próximamente</span>
+              </div>
+            </div>
+          )}
+          {(panel === 'emojis' || panel === 'stickers') && (
             <EmojiPanel
               className="absolute bottom-full left-2 mb-2"
               tab={panel}
@@ -392,6 +416,18 @@ export function Conversation({ conversationId }: { conversationId: string }) {
             <AttachButton className="aero-tool" onFiles={(files) => setPendingFiles((cur) => [...cur, ...files])}>
               <span className="hidden sm:inline">Adjuntar</span>
             </AttachButton>
+            <button
+              type="button"
+              className="aero-tool"
+              title="Juegos"
+              aria-label="Juegos"
+              aria-expanded={panel === 'games'}
+              data-active={panel === 'games' ? '' : undefined}
+              onClick={() => setPanel(panel === 'games' ? null : 'games')}
+            >
+              <Gamepad2 className="size-[18px]" />
+              <span className="hidden sm:inline">Juegos</span>
+            </button>
             {conv?.type === 'group' && <InteractiveButtons conversationId={conversationId} className="aero-tool" />}
           </div>
           <form onSubmit={send} className="flex items-end gap-2 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">

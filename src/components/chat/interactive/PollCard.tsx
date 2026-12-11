@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { createClient } from '@/lib/supabase/client'
+import { useDisplayName } from '@/components/contacts/contact-meta'
 import type { Profile } from '@/components/oldi/types'
 import './interactive.css'
 
@@ -19,13 +20,15 @@ type Option = { id: string; label: string; position: number }
 type Vote = { option_id: string; user_id: string }
 
 export function MiniAvatar({ p }: { p?: Profile }) {
+  const nameOf = useDisplayName()
+  const label = p ? nameOf(p.id, p.display_name) : 'Alguien'
   if (p?.avatar_url) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={p.avatar_url} alt={p.display_name} title={p.display_name} className="ix-mini" />
+    return <img src={p.avatar_url} alt={label} title={label} className="ix-mini" />
   }
   return (
-    <span className="ix-mini" title={p?.display_name ?? 'Alguien'}>
-      {(p?.display_name ?? '?').slice(0, 1).toUpperCase()}
+    <span className="ix-mini" title={label}>
+      {(p ? label : '?').slice(0, 1).toUpperCase()}
     </span>
   )
 }
@@ -33,6 +36,7 @@ export function MiniAvatar({ p }: { p?: Profile }) {
 // Tarjeta de encuesta con resultados en vivo (Realtime en poll_votes / polls).
 export function PollCard({ pollId, meId, members }: { pollId: string; meId: string; members: Map<string, Profile> }) {
   const supabase = useMemo(() => createClient(), [])
+  const nameOf = useDisplayName()
   const [poll, setPoll] = useState<Poll | null>(null)
   const [options, setOptions] = useState<Option[]>([])
   const [votes, setVotes] = useState<Vote[]>([])
@@ -130,7 +134,8 @@ export function PollCard({ pollId, meId, members }: { pollId: string; meId: stri
     else load()
   }
 
-  const creator = poll.created_by ? members.get(poll.created_by)?.display_name : undefined
+  const creatorP = poll.created_by ? members.get(poll.created_by) : undefined
+  const creator = creatorP ? nameOf(creatorP.id, creatorP.display_name) : undefined
 
   return (
     <div className="ix-card">

@@ -1,5 +1,6 @@
 'use client'
 
+import { useDisplayName } from '@/components/contacts/contact-meta'
 import { Gift, Trophy } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
@@ -84,10 +85,11 @@ function PollCard({ postId, body }: { postId: string; body: string }) {
   )
 }
 
-type WinnerProfile = { display_name: string; username: string }
+type WinnerProfile = { id: string; display_name: string; username: string }
 
 function RaffleCard({ postId }: { postId: string }) {
   const { me } = useShell()
+  const nickOf = useDisplayName()
   const supabase = useMemo(() => createClient(), [])
   const [raffle, setRaffle] = useState<Raffle | null>(null)
   const [entries, setEntries] = useState<string[]>([])
@@ -101,7 +103,7 @@ function RaffleCard({ postId }: { postId: string }) {
     const { data: e } = await supabase.from('raffle_entries').select('user_id').eq('raffle_id', data.id)
     setEntries((e ?? []).map((x) => x.user_id))
     if (data.winner_id) {
-      const { data: w } = await supabase.from('profiles').select('display_name, username').eq('id', data.winner_id).maybeSingle()
+      const { data: w } = await supabase.from('profiles').select('id, display_name, username').eq('id', data.winner_id).maybeSingle()
       setWinner(w)
     }
   }, [supabase, postId])
@@ -137,7 +139,7 @@ function RaffleCard({ postId }: { postId: string }) {
       <p className="mt-1 text-xs text-slate-400">{entries.length} {entries.length === 1 ? 'participante' : 'participantes'}</p>
       {raffle.drawn_at ? (
         <p className="mt-2 flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-700">
-          <Trophy className="size-4" /> Ganó {winner ? `${winner.display_name} (@${winner.username})` : '…'}
+          <Trophy className="size-4" /> Ganó {winner ? `${nickOf(winner.id, winner.display_name)} (@${winner.username})` : '…'}
         </p>
       ) : (
         <div className="mt-2 flex gap-2">

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { createClient } from '@/lib/supabase/client'
+import { getNickname } from '@/components/contacts/contact-meta'
 import { GlobalNotifier, pushNotice } from '@/components/notify/GlobalNotifier'
 import { fetchContacts, fetchConversations } from './shell-data'
 import type { ConversationSummary, Profile } from './types'
@@ -79,7 +80,7 @@ export function ShellProvider({
     const now = Date.now()
     if (now - lastToast.current < 10_000) return
     lastToast.current = now
-    pushNotice({ sender: { ...p, status: 'online' }, title: p.display_name, text: 'acaba de iniciar sesión', directUserId: p.id })
+    pushNotice({ sender: { ...p, status: 'online' }, title: getNickname(p.id) ?? p.display_name, text: 'acaba de iniciar sesión', directUserId: p.id })
   }, [])
 
   // Con datos del servidor no hace falta pedirlos de nuevo al montar.

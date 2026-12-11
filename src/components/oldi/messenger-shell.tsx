@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ContactMenu } from '@/components/contacts/ContactMenu'
-import { useContactMeta } from '@/components/contacts/contact-meta'
+import { getNickname, useContactMeta, useDisplayName, useNameTitle } from '@/components/contacts/contact-meta'
 import { RequestsList } from '@/components/social/RequestsSection'
 import { sendRequest, useRequests } from '@/components/social/requests'
 
@@ -24,7 +24,7 @@ type Tab = 'chats' | 'groups'
 export function groupTitle(c: ConversationSummary, meId: string) {
   if (c.type === 'group') return c.name || 'Grupo'
   const other = c.members.find((m) => m.id !== meId)
-  return other?.display_name ?? 'Conversación'
+  return (other && getNickname(other.id)) ?? other?.display_name ?? 'Conversación'
 }
 
 export function MessengerShell({ children }: { children: React.ReactNode }) {
@@ -274,6 +274,7 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
   const [query, setQuery] = useState('')
   const [adding, setAdding] = useState(false)
   const [creatingGroup, setCreatingGroup] = useState(false)
+  const { nicknames } = useContactMeta()
 
   // Personas = contactos ∪ interlocutores de chats 1:1.
   const people = useMemo(() => {
@@ -284,9 +285,9 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
       .forEach((c) => c.members.forEach((m) => m.id !== me.id && !map.has(m.id) && map.set(m.id, m)))
     const q = query.toLowerCase()
     return [...map.values()]
-      .filter((p) => !q || p.display_name.toLowerCase().includes(q) || p.username.toLowerCase().includes(q))
-      .sort((a, b) => a.display_name.localeCompare(b.display_name))
-  }, [contacts, conversations, me.id, query])
+      .filter((p) => !q || p.display_name.toLowerCase().includes(q) || p.username.toLowerCase().includes(q) || (nicknames.get(p.id) ?? '').toLowerCase().includes(q))
+      .sort((a, b) => (nicknames.get(a.id) ?? a.display_name).localeCompare(nicknames.get(b.id) ?? b.display_name))
+  }, [contacts, conversations, me.id, query, nicknames])
 
   const directByPerson = useMemo(() => {
     const map = new Map<string, string>()
@@ -441,6 +442,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function PersonRow({ p, active, unread, onClick }: { p: Profile; active: boolean; unread: boolean; onClick: () => void }) {
   const { favorites, blocked } = useContactMeta()
+  const nameOf = useDisplayName()
+  const titleOf = useNameTitle()
+  const shown = nameOf(p.id, p.display_name)
   return (
     <div data-contact-row className="group relative flex items-center">
       <button
@@ -449,9 +453,10 @@ function PersonRow({ p, active, unread, onClick }: { p: Profile; active: boolean
       >
         <Avatar url={p.avatar_url} name={p.display_name} seed={p.username} size={30} status={p.status} />
         <div className={cn('min-w-0 flex-1', p.status === 'offline' && 'opacity-60')}>
-          <div className={cn('truncate text-sm', unread && 'font-bold text-aero-blue')}>
+          <div title={titleOf(p)} className={cn('truncate text-sm', unread && 'font-bold text-aero-blue')}>
             {favorites.has(p.id) && <span aria-label="Mejor amigo" title="Mejor amigo" className="mr-1">⭐</span>}
-            {p.display_name}
+            {shown}
+            {shown !== p.display_name && <span className="ml-1.5 text-xs font-normal text-slate-500">{p.display_name}</span>}
             {blocked.has(p.id) && <span className="ml-1.5 text-xs font-semibold text-red-600">· bloqueado</span>}
             {p.personal_message && <span className="ml-1.5 font-normal text-slate-500 italic">— {p.personal_message}</span>}
           </div>
@@ -589,6 +594,7 @@ export function MemberPicker({
   selected: Set<string>
   setSelected: (s: Set<string>) => void
 }) {
+  const nameOf = useDisplayName()
   if (people.length === 0) return <p className="text-slate-500">No hay contactos disponibles para añadir.</p>
   return (
     <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white/70">
@@ -605,7 +611,7 @@ export function MemberPicker({
             }}
           />
           <Avatar url={p.avatar_url} name={p.display_name} seed={p.username} size={22} status={p.status} />
-          <span className="truncate">{p.display_name}</span>
+          <span className="truncate">{nameOf(p.id, p.display_name)}</span>
         </label>
       ))}
     </div>

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 
 import { Avatar } from '@/components/oldi/avatar'
+import { useDisplayName, useNameTitle } from '@/components/contacts/contact-meta'
 import { useShell } from '@/components/oldi/shell-context'
 import { createClient } from '@/lib/supabase/client'
 import { Composer } from './Composer'
@@ -13,10 +14,12 @@ import { POST_SELECT, PostBody, timeAgo, type WallPost } from './wall-utils'
 
 function Header({ post }: { post: WallPost }) {
   const a = post.author
+  const nameOf = useDisplayName()
+  const titleOf = useNameTitle()
   return (
     <div className="flex items-baseline gap-1.5 text-sm">
-      <Link href={`/app/u/${a?.username ?? ''}`} className="truncate font-semibold text-slate-900 hover:underline">
-        {a?.display_name ?? 'Usuario'}
+      <Link href={`/app/u/${a?.username ?? ''}`} title={a ? titleOf(a) : undefined} className="truncate font-semibold text-slate-900 hover:underline">
+        {nameOf(a?.id, a?.display_name ?? 'Usuario')}
       </Link>
       <span className="truncate text-slate-500">@{a?.username}</span>
       <span className="text-slate-400">· {timeAgo(post.created_at)}</span>
@@ -47,6 +50,7 @@ function Quoted({ id }: { id: string }) {
 
 export function PostCard({ post, onDeleted }: { post: WallPost; onDeleted?: (id: string) => void }) {
   const { me, conversations } = useShell()
+  const nameOf = useDisplayName()
   const supabase = useMemo(() => createClient(), [])
   const [likes, setLikes] = useState(0)
   const [liked, setLiked] = useState(false)
@@ -107,7 +111,7 @@ export function PostCard({ post, onDeleted }: { post: WallPost; onDeleted?: (id:
   }
 
   const convName = (c: (typeof conversations)[number]) =>
-    c.name || c.members.filter((m) => m.id !== me.id).map((m) => m.display_name).join(', ') || 'Chat'
+    c.name || c.members.filter((m) => m.id !== me.id).map((m) => nameOf(m.id, m.display_name)).join(', ') || 'Chat'
 
   return (
     <article className="flex gap-3 border-b border-sky-100 px-1 py-3">

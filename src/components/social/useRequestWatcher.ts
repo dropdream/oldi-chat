@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react'
 
 import { useShell } from '@/components/oldi/shell-context'
 import { createClient } from '@/lib/supabase/client'
+import { reloadContactMeta, getNickname } from '@/components/contacts/contact-meta'
 import { reloadRequests, respondRequest, type ReqProfile } from './requests'
 
 type Row = { id: string; from_id: string; to_id: string; status: string }
@@ -32,7 +33,7 @@ export function useRequestWatcher() {
           await reloadRequests(me.id)
           const from = await profile(r.from_id)
           if (!from || cancelled) return
-          notify(from, from.display_name, 'quiere agregarte como contacto', [
+          notify(from, getNickname(from.id) ?? from.display_name, 'quiere agregarte como contacto', [
             { label: 'Aceptar', primary: true, run: () => void respondRequest(me.id, r.id, true).then(() => refreshContacts()) },
             { label: 'Rechazar', run: () => void respondRequest(me.id, r.id, false) },
           ])
@@ -43,6 +44,7 @@ export function useRequestWatcher() {
           await reloadRequests(me.id)
           if (r.status !== 'accepted') return
           await refreshContacts()
+          void reloadContactMeta()
           if (r.from_id === me.id) {
             const to = await profile(r.to_id)
             if (to && !cancelled) notify(to, to.display_name, 'aceptó tu solicitud de amistad')

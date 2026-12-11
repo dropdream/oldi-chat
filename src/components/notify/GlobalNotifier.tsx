@@ -9,6 +9,7 @@ import { claimNudgeSlot, installNudgeAudioUnlock, playNudgeSound, prefersReduced
 import { useShell } from '@/components/oldi/shell-context'
 import { PROFILE_COLUMNS, type Message, type Profile } from '@/components/oldi/types'
 import { createClient } from '@/lib/supabase/client'
+import { getNickname } from '@/components/contacts/contact-meta'
 import { useRequestWatcher } from '@/components/social/useRequestWatcher'
 
 type NoticeAction = { label: string; run: () => void; primary?: boolean }
@@ -117,7 +118,7 @@ export function GlobalNotifier() {
       if (!sender || cancelled) return
 
       const group = conv?.type === 'group'
-      const name = sender.display_name
+      const name = getNickname(sender.id) ?? sender.display_name
       let title = group ? `${name} en ${conv?.name || 'Grupo'}` : name
       let text = preview(m)
 

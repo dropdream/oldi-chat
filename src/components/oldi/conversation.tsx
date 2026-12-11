@@ -26,7 +26,7 @@ import { STATUS_LABEL } from './status'
 import type { Message, Profile } from './types'
 import { SharedPostCard, type SharedPost } from '@/components/wall/SharedPostCard'
 import { ContactMenu } from '@/components/contacts/ContactMenu'
-import { unblockUser, useContactMeta } from '@/components/contacts/contact-meta'
+import { unblockUser, useContactMeta, useDisplayName } from '@/components/contacts/contact-meta'
 import { FriendshipButton } from '@/components/social/FriendshipButton'
 import { GroupInterestsDialog } from '@/components/interests/GroupInterestsDialog'
 import { bannerStyle } from './group-banner'
@@ -79,6 +79,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   const [editingInterests, setEditingInterests] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const { blocked } = useContactMeta()
+  const nameOf = useDisplayName()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
   const [dragging, setDragging] = useState(false)
@@ -177,7 +178,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   }, [])
   const typingNames = Object.entries(typing)
     .filter(([, ts]) => now - ts < 3500)
-    .map(([id]) => membersById.get(id)?.display_name ?? 'Alguien')
+    .map(([id]) => nameOf(id, membersById.get(id)?.display_name ?? 'Alguien'))
 
   const insert = async (body: string, kind: Message['kind'], attachment?: Attachment) => {
     const { data, error } = await supabase
@@ -270,7 +271,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
     )
   }
 
-  const title = conv?.type === 'group' ? conv.name || 'Grupo' : (other?.display_name ?? 'Conversación')
+  const title = conv?.type === 'group' ? conv.name || 'Grupo' : (other ? nameOf(other.id, other.display_name) : 'Conversación')
 
   return (
     <div
@@ -318,10 +319,11 @@ export function Conversation({ conversationId }: { conversationId: string }) {
             <div className="truncate text-sm font-semibold">{title}</div>
             <div className="truncate text-xs font-normal text-white/80">
               {conv?.type === 'group'
-                ? conv.members.map((m) => m.display_name).join(', ')
+                ? conv.members.map((m) => nameOf(m.id, m.display_name)).join(', ')
                 : other
                   ? (
                     <>
+                      {title !== other.display_name && <>{other.display_name} @{other.username} · </>}
                       {STATUS_LABEL[other.status]}
                       {other.personal_message && <i className="opacity-85"> — {other.personal_message}</i>}
                     </>
@@ -581,6 +583,7 @@ function MessageRow({
   senderBlocked?: boolean
 }) {
   const [revealed, setRevealed] = useState(false)
+  const nameOf = useDisplayName()
   const time = new Date(m.created_at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
   if (senderBlocked && !revealed && m.kind !== 'system') {
     return (
@@ -607,7 +610,7 @@ function MessageRow({
       <div className={cn('mt-3 flex', mine ? 'justify-end' : 'justify-start')}>
         <div className="flex max-w-full flex-col gap-0.5">
           <span className="px-1 text-[11px] text-slate-500">
-            {!mine && <b className="mr-1 font-semibold text-slate-700">{sender?.display_name ?? 'Alguien'}</b>}
+            {!mine && <b className="mr-1 font-semibold text-slate-700">{nameOf(sender?.id, sender?.display_name ?? 'Alguien')}</b>}
             {time}
           </span>
           <InteractiveMessage kind={m.kind} attachment={m.attachment} meId={meId} members={members} />
@@ -620,12 +623,12 @@ function MessageRow({
   return (
     <div className={cn('flex gap-2', mine ? 'justify-end' : 'justify-start', !grouped && 'mt-3')}>
       {!mine && (
-        <div className="w-7 shrink-0">{!grouped && (sender ? <Link href={`/app/u/${sender.username}`} aria-label={`Perfil de ${sender.display_name}`}><Avatar url={sender.avatar_url} name={sender.display_name} seed={sender.username} size={24} /></Link> : <Avatar size={24} />)}</div>
+        <div className="w-7 shrink-0">{!grouped && (sender ? <Link href={`/app/u/${sender.username}`} aria-label={`Perfil de ${nameOf(sender.id, sender.display_name)}`}><Avatar url={sender.avatar_url} name={sender.display_name} seed={sender.username} size={24} /></Link> : <Avatar size={24} />)}</div>
       )}
       <div className={cn('flex max-w-[75%] flex-col', mine && 'items-end')}>
         {!grouped && (
           <span className="mb-0.5 px-1 text-[11px] text-slate-500">
-            {!mine && showSender && (sender ? <Link href={`/app/u/${sender.username}`} className="mr-1 font-semibold text-slate-700 hover:underline"><b>{sender.display_name}</b></Link> : <b className="mr-1 font-semibold text-slate-700">Alguien</b>)}
+            {!mine && showSender && (sender ? <Link href={`/app/u/${sender.username}`} className="mr-1 font-semibold text-slate-700 hover:underline"><b>{nameOf(sender.id, sender.display_name)}</b></Link> : <b className="mr-1 font-semibold text-slate-700">Alguien</b>)}
             {time}
           </span>
         )}

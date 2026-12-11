@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { createClient } from '@/lib/supabase/client'
+import { useDisplayName } from '@/components/contacts/contact-meta'
 import type { Profile } from '@/components/oldi/types'
 import { MiniAvatar } from './PollCard'
 import './interactive.css'
@@ -53,7 +54,8 @@ export function RaffleCard({ raffleId, meId, members }: { raffleId: string; meId
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const spinTimers = useRef<ReturnType<typeof setInterval>[]>([])
 
-  const nameOf = useCallback((id: string) => members.get(id)?.display_name ?? 'Alguien', [members])
+  const nick = useDisplayName()
+  const nameOf = useCallback((id: string) => nick(id, members.get(id)?.display_name ?? 'Alguien'), [members, nick])
 
   const startSpin = useCallback(
     (winnerId: string) => {
@@ -129,7 +131,7 @@ export function RaffleCard({ raffleId, meId, members }: { raffleId: string; meId
   const drawn = !!raffle.drawn_at
   const joined = entries.includes(meId)
   const mine = raffle.created_by === meId
-  const creator = raffle.created_by ? members.get(raffle.created_by)?.display_name : undefined
+  const creator = raffle.created_by ? nameOf(raffle.created_by) : undefined
 
   const run = async (fn: 'join_raffle' | 'leave_raffle' | 'draw_raffle') => {
     setBusy(true)

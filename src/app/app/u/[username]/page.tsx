@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
 import { ContactMenu } from '@/components/contacts/ContactMenu'
+import { useDisplayName } from '@/components/contacts/contact-meta'
 import { Avatar } from '@/components/oldi/avatar'
 import { useShell } from '@/components/oldi/shell-context'
 import { PROFILE_COLUMNS, type Profile } from '@/components/oldi/types'
@@ -37,6 +38,8 @@ export default function PublicProfilePage() {
 
 function ProfileView({ profile, self, meId }: { profile: PublicProfile; self: boolean; meId: string }) {
   const { following, counts, toggle, error } = useFollow(meId, profile.id)
+  const nameOf = useDisplayName()
+  const shown = nameOf(profile.id, profile.display_name)
   const [lists, setLists] = useState<'followers' | 'following' | null>(null)
 
   return (
@@ -46,8 +49,10 @@ function ProfileView({ profile, self, meId }: { profile: PublicProfile; self: bo
           <div className="flex items-center gap-4">
             <Avatar url={profile.avatar_url} name={profile.display_name} seed={profile.username} size={72} status={profile.status} />
             <div className="min-w-0 flex-1">
-              <h1 className="truncate text-xl font-bold">{profile.display_name}</h1>
-              <p className="text-sm text-white/80">@{profile.username}</p>
+              <h1 className="truncate text-xl font-bold">{shown}</h1>
+              <p className="text-sm text-white/80">
+                {shown !== profile.display_name && <>{profile.display_name} · </>}@{profile.username}
+              </p>
               {profile.personal_message && <p className="mt-1 truncate text-sm text-white/90">{profile.personal_message}</p>}
             </div>
             {!self && <ContactMenu person={profile} variant="header" />}

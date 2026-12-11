@@ -8,6 +8,7 @@ import { useDisplayName } from '@/components/contacts/contact-meta'
 import { Avatar } from '@/components/oldi/avatar'
 import { EmojiPopover } from '@/components/oldi/emoji-popover'
 import { useShell } from '@/components/oldi/shell-context'
+import { onWallChange } from '@/lib/realtime-hub'
 import { createClient } from '@/lib/supabase/client'
 import { MentionTextarea } from './MentionTextarea'
 import { MAX_POST, PostBody, graphemeCount, timeAgo } from './wall-utils'
@@ -37,14 +38,8 @@ export function useComments(postId: string) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load()
-    const ch = supabase
-      .channel(`comments-${postId}-${Math.random()}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'post_comments', filter: `post_id=eq.${postId}` }, () => void load())
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'post_comments' }, () => void load())
-      .subscribe()
-    return () => {
-      void supabase.removeChannel(ch)
-    }
+    const off = onWallChange('post_comments', postId, () => void load())
+    return off
   }, [supabase, postId, load])
 
   return { comments, reload: load }

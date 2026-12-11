@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Avatar } from '@/components/oldi/avatar'
 import { useDisplayName, useNameTitle } from '@/components/contacts/contact-meta'
 import { useShell } from '@/components/oldi/shell-context'
+import { onWallChange } from '@/lib/realtime-hub'
 import { createClient } from '@/lib/supabase/client'
 import { Composer } from './Composer'
 import { CommentsSection, useComments } from './PostComments'
@@ -70,13 +71,10 @@ export function PostCard({ post, onDeleted, openComments = false }: { post: Wall
       setLiked(data.some((r) => r.user_id === me.id))
     }
     load()
-    const ch = supabase
-      .channel(`likes-${post.id}-${Math.random()}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_likes', filter: `post_id=eq.${post.id}` }, load)
-      .subscribe()
+    const off = onWallChange('post_likes', post.id, load)
     return () => {
       alive = false
-      supabase.removeChannel(ch)
+      off()
     }
   }, [post.id, me.id, supabase])
 

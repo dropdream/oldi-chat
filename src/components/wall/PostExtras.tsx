@@ -1,5 +1,6 @@
 'use client'
 
+import { onWallChange } from '@/lib/realtime-hub'
 import { useDisplayName } from '@/components/contacts/contact-meta'
 import { Gift, Trophy } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -33,14 +34,8 @@ function PollCard({ postId, body }: { postId: string; body: string }) {
 
   useEffect(() => {
     load()
-    const ch = supabase
-      .channel(`pv-${postId}-${Math.random()}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'poll_votes' }, load)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'polls', filter: `post_id=eq.${postId}` }, load)
-      .subscribe()
-    return () => {
-      supabase.removeChannel(ch)
-    }
+    const offs = [onWallChange('poll_votes', null, load), onWallChange('polls', postId, load)]
+    return () => offs.forEach((off) => off())
   }, [load, supabase, postId])
 
   if (!poll) return null
@@ -110,15 +105,8 @@ function RaffleCard({ postId }: { postId: string }) {
 
   useEffect(() => {
     load()
-    const ch = supabase
-      .channel(`re-${postId}-${Math.random()}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'raffle_entries' }, load)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'raffles' }, load)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'raffles', filter: `post_id=eq.${postId}` }, load)
-      .subscribe()
-    return () => {
-      supabase.removeChannel(ch)
-    }
+    const offs = [onWallChange('raffle_entries', null, load), onWallChange('raffles', postId, load)]
+    return () => offs.forEach((off) => off())
   }, [load, supabase, postId])
 
   if (!raffle) return null

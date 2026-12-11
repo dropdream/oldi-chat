@@ -27,25 +27,6 @@ export async function markMentionsSeen(): Promise<void> {
   await createClient().rpc('mark_mentions_seen')
 }
 
-let users = 0
-let timer: ReturnType<typeof setInterval> | null = null
-const onVisible = () => {
-  if (document.visibilityState === 'visible') void reloadUnseenMentions()
-}
-
-// Respaldo ante eventos Realtime perdidos: refresca el contador cada 20 s y al volver a la pestaña (RPC muy liviana).
-function startPolling() {
-  if (users++ > 0) return
-  timer = setInterval(() => void reloadUnseenMentions(), 20_000)
-  document.addEventListener('visibilitychange', onVisible)
-}
-function stopPolling() {
-  if (--users > 0) return
-  if (timer) clearInterval(timer)
-  timer = null
-  document.removeEventListener('visibilitychange', onVisible)
-}
-
 export function useUnseenMentions(): number {
   useEffect(() => {
     if (!loaded && !loading) {
@@ -54,8 +35,6 @@ export function useUnseenMentions(): number {
         loading = false
       })
     }
-    startPolling()
-    return stopPolling
   }, [])
   return useSyncExternalStore(
     (cb) => {

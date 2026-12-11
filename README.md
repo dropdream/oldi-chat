@@ -38,7 +38,7 @@
 - Encuestas y sorteos también en el muro.
 
 **Lugares y personas**
-- **Lugares** cercanos en un mapa (datos de OpenStreetMap importados a Supabase, renderizado con Leaflet).
+- **Lugares** cercanos en un mapa (datos de OpenStreetMap importados a Supabase, mapa vectorial con estilo propio de Oldi sobre OpenFreeMap, claro y oscuro, con respaldo automático a OpenStreetMap raster).
 - **Eventos** en un lugar, con **chat grupal** del evento al que te puedes unir.
 - **Personas cerca**: opt-in, con ubicación redondeada a 2 decimales (~1 km) y que expira a las 24 h.
 - **Intereses y grupos sugeridos**: define tus intereses en el perfil; los grupos también definen los suyos (opción "Intereses del grupo" en el chat grupal) y la tarjeta "Grupos para ti" sugiere grupos afines para unirte (RPCs `suggested_groups`, `join_suggested_group`, `set_group_interests`).
@@ -57,7 +57,7 @@
 | Estilos | **Tailwind CSS v4**, tokens propios, Supabase UI Library / **shadcn** + `@base-ui/react` |
 | Backend | **Supabase**: Auth, Postgres + RLS, Realtime, Storage, Edge Functions |
 | Emojis | **frimousse** (selector) + Fluent Emoji 3D |
-| Mapa | **Leaflet** + `react-leaflet` |
+| Mapa | **Leaflet** + `react-leaflet` para marcadores y popups; capa base vectorial con **MapLibre GL** (`@maplibre/maplibre-gl-leaflet`) + **OpenFreeMap**, estilo Oldi en `public/map/` (se regenera con `node scripts/build-map-style.mjs`) |
 | Otros | `qrcode.react`, `react-dropzone`, `lucide-react` |
 | Hosting | **Vercel** (despliegue automático desde `main`) |
 
@@ -202,7 +202,7 @@ Ambos requieren la **service role key** de tu proyecto, que debe pasarse **solo 
 - Emojis y stickers: [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT), servidos vía `@lobehub/fluent-emoji-3d`.
 - Selector de emojis: [frimousse](https://github.com/liveblocks/frimousse) (MIT).
 - Componentes base: [Supabase UI Library](https://supabase.com/ui) y [shadcn/ui](https://ui.shadcn.com) (MIT).
-- Mapas y lugares: datos © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), bajo licencia [ODbL](https://opendatacommons.org/licenses/odbl/). Consulta [`NOTICE.md`](NOTICE.md) para más avisos.
+- Mapas y lugares: datos © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), bajo licencia [ODbL](https://opendatacommons.org/licenses/odbl/). Teselas vectoriales de [OpenFreeMap](https://openfreemap.org) (MIT) con esquema © [OpenMapTiles](https://openmaptiles.org/), dibujadas con [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause) y [`@maplibre/maplibre-gl-leaflet`](https://github.com/maplibre/maplibre-gl-leaflet) (ISC). Consulta [`NOTICE.md`](NOTICE.md) para más avisos.
 
 ---
 

@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo } from "react";
 import L from "leaflet";
-import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import "./places.css";
+import BaseLayer from "./basemap-layer";
 import { categoryEmoji } from "./categories";
 import type { Bounds, LatLon, Place } from "./types";
 
@@ -70,11 +71,8 @@ export default function PlacesMap({
     [shown, selectedId],
   );
   return (
-    <MapContainer center={[center.lat, center.lon]} zoom={15} zoomControl={false} className="h-full w-full">
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+    <MapContainer center={[center.lat, center.lon]} zoom={15} minZoom={3} maxZoom={19} zoomControl={false} className="h-full w-full">
+      <BaseLayer />
       <Controller center={center} flyTo={flyTo} onMoved={onMoved} />
       {me && <Marker position={[me.lat, me.lon]} icon={meIcon} zIndexOffset={1000} keyboard={false} />}
       {shown.map((p) => {

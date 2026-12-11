@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, BellRing, MapPin, Send, Settings, Smile, Sticker, Tags, UserPlus, Gamepad2 } from 'lucide-react'
+import { ArrowLeft, BellRing, MapPin, Send, Settings, Smile, Sticker, Tags, User, UserPlus, Gamepad2 } from 'lucide-react'
 import Link from 'next/link'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -308,6 +308,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
           <Link href="/app" className="-ml-2.5 flex size-11 items-center justify-center rounded-xl hover:bg-white/15 md:hidden" aria-label="Volver">
             <ArrowLeft className="size-6" />
           </Link>
+          <HeadIdentity href={conv?.type === 'direct' && other ? `/app/u/${other.username}` : null} label={`Ver perfil de ${title}`}>
           <Avatar
             url={conv?.type === 'group' ? conv.avatar_url : other?.avatar_url}
             name={conv?.type === 'group' ? title : other?.display_name}
@@ -331,9 +332,21 @@ export function Conversation({ conversationId }: { conversationId: string }) {
                   : ''}
             </div>
           </div>
+          </HeadIdentity>
           {conv?.place_id && (
             <Link href="/app/places" title="Ver lugar" aria-label="Ver lugar" className="rounded-lg p-1.5 hover:bg-white/15">
               <MapPin className="size-4" />
+            </Link>
+          )}
+          {conv?.type === 'direct' && other && (
+            <Link
+              href={`/app/u/${other.username}`}
+              title="Ver perfil"
+              aria-label={`Ver perfil de ${title}`}
+              className="flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white/15 text-sm font-semibold hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none md:h-9 md:w-auto md:px-3"
+            >
+              <User className="size-5 md:size-4" />
+              <span className="hidden md:inline">Ver perfil</span>
             </Link>
           )}
           {conv?.type === 'direct' && other && <ContactMenu person={other} variant="header" />}
@@ -722,5 +735,19 @@ function AddMembersDialog({
         </button>
       </div>
     </Dialog>
+  )
+}
+
+// Avatar + nombre de la cabecera; en chats 1:1 llevan al perfil/muro del otro usuario.
+function HeadIdentity({ href, label, children }: { href: string | null; label: string; children: React.ReactNode }) {
+  if (!href) return <>{children}</>
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      className="-m-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+    >
+      {children}
+    </Link>
   )
 }

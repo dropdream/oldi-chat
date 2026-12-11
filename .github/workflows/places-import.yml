@@ -1,0 +1,55 @@
+# Reimportación mensual de los lugares de Chile desde el extracto de OpenStreetMap de Geofabrik.
+# Corre en GitHub Actions (no en un PC): ~1 min, <1 GB de RAM; el .pbf (~350 MB) se descarga en el runner.
+# Secretos del repo: SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY. Registro en public.place_imports.
+name: Lugares · reimportación mensual (OSM Chile)
+
+on:
+  schedule:
+    - cron: '17 7 3 * *' # día 3 de cada mes, 07:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: places-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install osmium
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar supabase-js (solo lo que usa el script)
+        run: npm install --no-save --no-package-lock --ignore-scripts --prefix "$RUNNER_TEMP/deps" @supabase/supabase-js@2
+
+      - name: Descargar y verificar el extracto de Chile
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL -o chile-latest.osm.pbf https://download.geofabrik.de/south-america/chile-latest.osm.pbf
+          curl -fsSL -o chile-latest.osm.pbf.md5 https://download.geofabrik.de/south-america/chile-latest.osm.pbf.md5
+          md5sum -c chile-latest.osm.pbf.md5
+          ls -la chile-latest.osm.pbf
+
+      - name: Filtrar lugares (pyosmium)
+        run: python scripts/places/extract_chile.py "$RUNNER_TEMP/chile-latest.osm.pbf" "$RUNNER_TEMP/places.ndjson"
+
+      - name: Importar a Supabase (upsert + bajas)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          NODE_PATH: ${{ runner.temp }}/deps/node_modules
+          IMPORT_NOTES: github-actions run ${{ github.run_id }}
+        run: |
+          cp scripts/places/import-chile.mjs "$RUNNER_TEMP/deps/import-chile.mjs"
+          node "$RUNNER_TEMP/deps/import-chile.mjs" "$RUNNER_TEMP/places.ndjson"

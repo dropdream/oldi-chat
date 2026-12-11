@@ -5,8 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
 import { createClient } from '@/lib/supabase/client'
-import { useSupabaseUpload } from '@/hooks/use-supabase-upload'
-import { Dropzone, DropzoneContent, DropzoneEmptyState } from '@/components/dropzone'
+import { AvatarPicker } from '@/components/media/AvatarPicker'
 import { Avatar } from '@/components/oldi/avatar'
 import { useShell } from '@/components/oldi/shell-context'
 import { ProfileWall } from '@/components/wall/ProfileWall'
@@ -61,31 +60,20 @@ export default function ProfilePage() {
     })
   }, [supabase])
 
-  const upload = useSupabaseUpload({
-    bucketName: 'avatars',
-    path: me.id,
-    allowedMimeTypes: ['image/*'],
-    maxFiles: 1,
-    maxFileSize: 2 * 1024 * 1024,
-    upsert: true,
-  })
-
-  // Tras subir, guarda la URL pública en el perfil.
-  useEffect(() => {
-    if (!upload.isSuccess || upload.successes.length === 0) return
-    const name = upload.successes[0]
-    const { data } = supabase.storage.from('avatars').getPublicUrl(`${me.id}/${name}`)
+  // Sube el recorte (WebP 512×512) y guarda la URL pública en el perfil.
+  const uploadAvatar = async (blob: Blob) => {
+    const ext = blob.type === 'image/webp' ? 'webp' : 'jpg'
+    const path = `${me.id}/avatar.${ext}`
+    const { error: upErr } = await supabase.storage
+      .from('avatars')
+      .upload(path, blob, { upsert: true, contentType: blob.type, cacheControl: '3600' })
+    if (upErr) throw new Error('No se pudo subir la foto. Inténtalo de nuevo.')
+    const { data } = supabase.storage.from('avatars').getPublicUrl(path)
     const url = `${data.publicUrl}?v=${Date.now()}`
-    supabase
-      .from('profiles')
-      .update({ avatar_url: url })
-      .eq('id', me.id)
-      .then(({ error }) => {
-        if (!error) setMe({ ...me, avatar_url: url })
-      })
-    upload.setFiles([])
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [upload.isSuccess])
+    const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', me.id)
+    if (error) throw new Error('La foto se subió, pero no se pudo guardar en tu perfil.')
+    setMe({ ...me, avatar_url: url })
+  }
 
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -146,10 +134,7 @@ export default function ProfilePage() {
         <SuggestedGroups refreshKey={suggestKey} />
 
         <Card title="Imagen para mostrar">
-          <Dropzone {...upload} className="!border-sky-300 !bg-white/60">
-            <DropzoneEmptyState />
-            <DropzoneContent />
-          </Dropzone>
+          <AvatarPicker onCropped={uploadAvatar} />
         </Card>
 
         <Card title="Perfil">

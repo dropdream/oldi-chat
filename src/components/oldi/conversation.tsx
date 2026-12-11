@@ -326,7 +326,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
                     <>
                       {title !== other.display_name && <>{other.display_name} @{other.username} · </>}
                       {STATUS_LABEL[other.status]}
-                      {other.personal_message && <i className="opacity-85"> — {other.personal_message}</i>}
+                      {other.personal_message && <i className="opacity-85"> · {other.personal_message}</i>}
                     </>
                   )
                   : ''}

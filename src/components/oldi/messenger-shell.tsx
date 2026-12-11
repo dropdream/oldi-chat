@@ -16,7 +16,7 @@ import { Avatar } from './avatar'
 import { BuddyLogo } from './buddy-logo'
 import MobileQR from '@/components/pwa/MobileQR'
 import { useShell } from './shell-context'
-import { STATUS_LABEL, type Status } from './status'
+import { STATUS_LABEL, STATUS_TEXT, statusLine, type Status } from './status'
 import type { ConversationSummary, Profile } from './types'
 
 type Tab = 'chats' | 'groups'
@@ -367,7 +367,8 @@ function ContactsColumn({ tab, setTab, compact, onToggle }: { tab: Tab; setTab: 
       <button
         key={p.id}
         type="button"
-        title={`${titleOf(p)}${p.status === 'offline' ? ' (desconectado)' : ''}`}
+        title={`${titleOf(p)}
+${statusLine(p.status, p.personal_message)}`}
         aria-label={`Abrir chat con ${nameOf(p.id, p.display_name)}`}
         onClick={() => openPerson(p.id)}
         className={cn('relative rounded-xl p-1 hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:outline-none', !!openConv && convId === openConv && 'bg-white shadow-sm', p.status === 'offline' && 'opacity-60')}
@@ -565,7 +566,11 @@ function PersonRow({ p, active, unread, onClick }: { p: Profile; active: boolean
             {shown}
             {shown !== p.display_name && <span className="ml-1.5 text-xs font-normal text-slate-500">{p.display_name}</span>}
             {blocked.has(p.id) && <span className="ml-1.5 text-xs font-semibold text-red-600">· bloqueado</span>}
-            {p.personal_message && <span className="ml-1.5 font-normal text-slate-500 italic">— {p.personal_message}</span>}
+          </div>
+          {/* Estado y mensaje personal en su propia línea (antes iban tras el nombre y el truncado los ocultaba). */}
+          <div title={statusLine(p.status, p.personal_message)} className="truncate text-xs leading-4">
+            <span className={cn('font-medium', STATUS_TEXT[p.status])}>{STATUS_LABEL[p.status]}</span>
+            {p.personal_message && <span className="text-slate-500 italic"> · {p.personal_message}</span>}
           </div>
         </div>
         {unread && <span className="size-2 rounded-full bg-aero-blue" />}

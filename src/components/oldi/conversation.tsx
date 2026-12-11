@@ -742,12 +742,15 @@ function AddMembersDialog({
 function HeadIdentity({ href, label, children }: { href: string | null; label: string; children: React.ReactNode }) {
   if (!href) return <>{children}</>
   return (
-    <Link
-      href={href}
-      aria-label={label}
-      className="-m-1 flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
-    >
-      {children}
-    </Link>
+    <>
+      <Link
+        href={href}
+        aria-label={label}
+        className="-m-1 flex min-w-0 items-center gap-3 rounded-xl p-1 transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+      >
+        {children}
+      </Link>
+      <div className="flex-1" />
+    </>
   )
 }

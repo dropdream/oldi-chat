@@ -41,7 +41,7 @@
 - **Lugares** cercanos en un mapa (OpenStreetMap vía Overpass, renderizado con Leaflet).
 - **Eventos** en un lugar, con **chat grupal** del evento al que te puedes unir.
 - **Personas cerca**: opt-in, con ubicación redondeada a 2 decimales (~1 km) y que expira a las 24 h.
-- **Intereses y grupos sugeridos**: _en curso_ (aún no está en `main`; solo aparece como adelanto en la landing).
+- **Intereses y grupos sugeridos**: define tus intereses en el perfil; los grupos también definen los suyos (opción "Intereses del grupo" en el chat grupal) y la tarjeta "Grupos para ti" sugiere grupos afines para unirte (RPCs `suggested_groups`, `join_suggested_group`, `set_group_interests`).
 
 **App**
 - **PWA instalable** (manifest, íconos, service worker) y botón **«Inicia con tu celular»** con **código QR** en el escritorio.

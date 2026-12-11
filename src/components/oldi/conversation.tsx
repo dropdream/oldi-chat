@@ -25,6 +25,8 @@ import { useShell } from './shell-context'
 import { STATUS_LABEL } from './status'
 import type { Message, Profile } from './types'
 import { SharedPostCard, type SharedPost } from '@/components/wall/SharedPostCard'
+import { ContactMenu } from '@/components/contacts/ContactMenu'
+import { unblockUser, useContactMeta } from '@/components/contacts/contact-meta'
 import { GroupInterestsDialog } from '@/components/interests/GroupInterestsDialog'
 
 // El selector (frimousse + datos de emojibase) se carga solo al abrir el panel.
@@ -72,6 +74,8 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   const [typing, setTyping] = useState<Record<string, number>>({})
   const [adding, setAdding] = useState(false)
   const [editingInterests, setEditingInterests] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
+  const { blocked } = useContactMeta()
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
   const [dragging, setDragging] = useState(false)
   const channelRef = useRef<RealtimeChannel | null>(null)
@@ -181,6 +185,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
       .select()
       .single()
     if (!error && data) setMessages((cur) => (cur.some((x) => x.id === data.id) ? cur : [...cur, data as Message]))
+    setSendError(error ? (/bloque|No puedes enviar/i.test(error.message) ? 'No puedes enviar mensajes a este usuario' : null) : null)
     return error
   }
 
@@ -306,6 +311,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
               <MapPin className="size-4" />
             </Link>
           )}
+          {conv?.type === 'direct' && other && <ContactMenu person={other} variant="header" />}
           {conv?.type === 'group' && (
             <button onClick={() => setEditingInterests(true)} title="Intereses del grupo" aria-label="Intereses del grupo" className="rounded-lg p-1.5 hover:bg-white/15">
               <Tags className="size-4" />
@@ -353,6 +359,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
               showSender={conv?.type === 'group'}
               meId={me.id}
               members={membersById}
+              senderBlocked={!!m.sender_id && blocked.has(m.sender_id)}
             />
             </Fragment>
           ))}
@@ -363,7 +370,24 @@ export function Conversation({ conversationId }: { conversationId: string }) {
         </div>
 
         {/* Barra de herramientas (estilo WLM) + caja de texto */}
+        {conv?.type === 'direct' && other && blocked.has(other.id) ? (
+          <div className="flex items-center justify-between gap-3 border-t border-white/70 bg-white/80 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm text-[#0A2A5E]">
+            <span>
+              Bloqueaste a <b>@{other.username}</b>
+            </span>
+            <button
+              type="button"
+              onClick={() => void unblockUser(other.id)}
+              className="h-11 min-w-11 rounded-xl bg-[#0B5FFF] px-4 text-sm font-bold text-white hover:bg-[#0A3D91]"
+            >
+              Desbloquear
+            </button>
+          </div>
+        ) : (
         <div ref={composerRef} className="relative border-t border-white/70 bg-white/70">
+          {sendError && (
+            <p role="alert" className="border-b border-red-100 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700">{sendError}</p>
+          )}
           {panel === 'games' && (
             <div className="aero-glass absolute bottom-full left-2 z-30 mb-2 flex w-[300px] max-w-[calc(100vw-24px)] flex-col gap-2 !bg-white/95 p-3">
               <p className="px-1 text-xs font-semibold tracking-wide text-aero-blue-dark uppercase">Juegos</p>
@@ -474,6 +498,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
             )}
           </form>
         </div>
+        )}
       </div>
       {pendingFiles[0] && (
         <MediaComposer
@@ -508,6 +533,7 @@ function MessageRow({
   showSender,
   meId,
   members,
+  senderBlocked = false,
 }: {
   m: Message
   prev?: Message
@@ -516,8 +542,20 @@ function MessageRow({
   showSender: boolean
   meId: string
   members: Map<string, Profile>
+  senderBlocked?: boolean
 }) {
+  const [revealed, setRevealed] = useState(false)
   const time = new Date(m.created_at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
+  if (senderBlocked && !revealed && m.kind !== 'system') {
+    return (
+      <p className="py-1.5 text-center text-xs text-slate-500 italic">
+        Mensaje de un usuario bloqueado ·{' '}
+        <button type="button" onClick={() => setRevealed(true)} className="inline-flex min-h-6 items-center font-semibold text-aero-blue underline not-italic">
+          Ver
+        </button>
+      </p>
+    )
+  }
   if (m.kind === 'system') {
     return <p className="py-2 text-center text-xs text-slate-500 italic">{m.body}</p>
   }

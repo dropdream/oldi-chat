@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { ContactMenu } from '@/components/contacts/ContactMenu'
+import { useContactMeta } from '@/components/contacts/contact-meta'
 
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
@@ -286,8 +288,11 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
   const groups = conversations.filter(
     (c) => c.type === 'group' && (!query || (c.name ?? '').toLowerCase().includes(query.toLowerCase())),
   )
-  const online = people.filter((p) => p.status !== 'offline')
-  const offline = people.filter((p) => p.status === 'offline')
+  const { favorites, blocked } = useContactMeta()
+  const favs = people.filter((p) => favorites.has(p.id) && !blocked.has(p.id))
+  const rest = people.filter((p) => !favs.includes(p))
+  const online = rest.filter((p) => p.status !== 'offline')
+  const offline = rest.filter((p) => p.status === 'offline')
 
   return (
     <>
@@ -323,6 +328,19 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
       <div className="flex-1 overflow-y-auto px-2 pb-4">
         {tab === 'chats' && (
           <>
+            {favs.length > 0 && (
+              <Section title={`⭐ Mejores amigos (${favs.length})`}>
+                {favs.map((p) => (
+                  <PersonRow
+                    key={p.id}
+                    p={p}
+                    active={!!openConv && directByPerson.get(p.id) === openConv}
+                    unread={unread.has(directByPerson.get(p.id) ?? '')}
+                    onClick={() => openDirect(p.id)}
+                  />
+                ))}
+              </Section>
+            )}
             <Section title={`Disponibles (${online.length})`}>
               {online.map((p) => (
                 <PersonRow
@@ -396,20 +414,26 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 function PersonRow({ p, active, unread, onClick }: { p: Profile; active: boolean; unread: boolean; onClick: () => void }) {
+  const { favorites, blocked } = useContactMeta()
   return (
-    <button
-      onClick={onClick}
-      className={cn('flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:ring-offset-2 focus-visible:outline-none', active && 'bg-white shadow-sm')}
-    >
-      <Avatar url={p.avatar_url} name={p.display_name} seed={p.username} size={30} status={p.status} />
-      <div className={cn('min-w-0 flex-1', p.status === 'offline' && 'opacity-60')}>
-        <div className={cn('truncate text-sm', unread && 'font-bold text-aero-blue')}>
-          {p.display_name}
-          {p.personal_message && <span className="ml-1.5 font-normal text-slate-500 italic">— {p.personal_message}</span>}
+    <div data-contact-row className="group relative flex items-center">
+      <button
+        onClick={onClick}
+        className={cn('flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-[#0B5FFF] focus-visible:ring-offset-2 focus-visible:outline-none', active && 'bg-white shadow-sm')}
+      >
+        <Avatar url={p.avatar_url} name={p.display_name} seed={p.username} size={30} status={p.status} />
+        <div className={cn('min-w-0 flex-1', p.status === 'offline' && 'opacity-60')}>
+          <div className={cn('truncate text-sm', unread && 'font-bold text-aero-blue')}>
+            {favorites.has(p.id) && <span aria-label="Mejor amigo" title="Mejor amigo" className="mr-1">⭐</span>}
+            {p.display_name}
+            {blocked.has(p.id) && <span className="ml-1.5 text-xs font-semibold text-red-600">· bloqueado</span>}
+            {p.personal_message && <span className="ml-1.5 font-normal text-slate-500 italic">— {p.personal_message}</span>}
+          </div>
         </div>
-      </div>
-      {unread && <span className="size-2 rounded-full bg-aero-blue" />}
-    </button>
+        {unread && <span className="size-2 rounded-full bg-aero-blue" />}
+      </button>
+      <ContactMenu person={p} />
+    </div>
   )
 }
 

@@ -8,6 +8,7 @@ import { Avatar } from '@/components/oldi/avatar'
 import { useShell } from '@/components/oldi/shell-context'
 import { PROFILE_COLUMNS, type Profile } from '@/components/oldi/types'
 import { ProfileWall } from '@/components/wall/ProfileWall'
+import { ContactMenu } from '@/components/contacts/ContactMenu'
 import { createClient } from '@/lib/supabase/client'
 
 export default function PublicProfilePage() {
@@ -47,6 +48,7 @@ export default function PublicProfilePage() {
             <p className="text-sm text-white/80">@{profile.username}</p>
             {profile.personal_message && <p className="mt-1 truncate text-sm text-white/90">{profile.personal_message}</p>}
           </div>
+          {!self && <ContactMenu person={profile} variant="header" />}
           {!self && (
             <button onClick={() => openDirect(profile.id)} className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow">
               <MessageCircle className="size-4" /> Enviar mensaje

@@ -13,6 +13,7 @@ import { ProfileWall } from '@/components/wall/ProfileWall'
 import { WallSidebar } from '@/components/wall/WallSidebar'
 import { ProfileInterests } from '@/components/interests/ProfileInterests'
 import { SuggestedGroups } from '@/components/interests/SuggestedGroups'
+import { BlockedUsers } from '@/components/contacts/BlockedUsers'
 import { STATUSES, STATUS_LABEL, type Status } from '@/components/oldi/status'
 
 const ANON_DOMAIN = '@anon.oldichat.app'
@@ -145,6 +146,7 @@ export default function ProfilePage() {
 
         <ProfileInterests userId={me.id} onSaved={() => setSuggestKey((k) => k + 1)} />
         <SuggestedGroups refreshKey={suggestKey} />
+        <BlockedUsers />
 
         <Card title="Imagen para mostrar">
           <AvatarPicker onCropped={uploadAvatar} />

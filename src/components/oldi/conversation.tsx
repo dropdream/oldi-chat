@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, BellRing, MapPin, Send, Smile, Sticker, Tags, UserPlus, Gamepad2 } from 'lucide-react'
+import { ArrowLeft, BellRing, MapPin, Send, Settings, Smile, Sticker, Tags, UserPlus, Gamepad2 } from 'lucide-react'
 import Link from 'next/link'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
@@ -28,6 +28,8 @@ import { SharedPostCard, type SharedPost } from '@/components/wall/SharedPostCar
 import { ContactMenu } from '@/components/contacts/ContactMenu'
 import { unblockUser, useContactMeta } from '@/components/contacts/contact-meta'
 import { GroupInterestsDialog } from '@/components/interests/GroupInterestsDialog'
+import { bannerStyle } from './group-banner'
+import { GroupSettingsDialog } from './group-settings'
 
 // El selector (frimousse + datos de emojibase) se carga solo al abrir el panel.
 const EmojiPanel = dynamic(() => import('./emoji-popover').then((m) => m.EmojiPanel), {
@@ -58,7 +60,7 @@ type RealtimeChannel = ReturnType<ReturnType<typeof createClient>['channel']>
 // Ventana de conversación: historial persistido en public.messages + Realtime (postgres_changes),
 // zumbidos (kind='nudge') y "está escribiendo…" por broadcast.
 export function Conversation({ conversationId }: { conversationId: string }) {
-  const { me, conversations, conversationsLoaded, contacts, markRead, refreshConversations } = useShell()
+  const { me, conversations, conversationsLoaded, contacts, markRead, refreshConversations, deletedIds } = useShell()
   const supabase = useMemo(() => createClient(), [])
   const conv = conversations.find((c) => c.id === conversationId)
   // Conversación aún no presente en la lista (p. ej. recién creada o unida desde Lugares): refresca una vez.
@@ -76,6 +78,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   const [editingInterests, setEditingInterests] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
   const { blocked } = useContactMeta()
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [pendingFiles, setPendingFiles] = useState<File[]>([])
   const [dragging, setDragging] = useState(false)
   const channelRef = useRef<RealtimeChannel | null>(null)
@@ -244,6 +247,19 @@ export function Conversation({ conversationId }: { conversationId: string }) {
     }
   }
 
+  if (!conv && deletedIds.has(conversationId)) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-slate-500">
+        <BuddyLogo size={64} />
+        <p className="font-semibold text-aero-blue-dark">Este grupo fue eliminado.</p>
+        <p className="text-sm">Quien lo creó lo eliminó junto con sus mensajes y archivos.</p>
+        <Link href="/app" className="aero-btn">
+          Volver a tus chats
+        </Link>
+      </div>
+    )
+  }
+
   if (conversationsLoaded && !conv && checkedId === conversationId) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-slate-500">
@@ -286,11 +302,20 @@ export function Conversation({ conversationId }: { conversationId: string }) {
       )}
       <div className="aero-glass flex min-h-0 flex-1 flex-col overflow-hidden !rounded-none md:!rounded-2xl">
         {/* Barra de título */}
-        <header className="aero-titlebar flex items-center gap-3 px-3 py-2.5">
+        <header
+          className="aero-titlebar flex items-center gap-3 px-3 py-2.5"
+          style={conv?.type === 'group' ? bannerStyle(conv.banner_url, conv.banner_color) : undefined}
+        >
           <Link href="/app" className="-ml-2.5 flex size-11 items-center justify-center rounded-xl hover:bg-white/15 md:hidden" aria-label="Volver">
             <ArrowLeft className="size-6" />
           </Link>
-          <Avatar url={other?.avatar_url} name={other?.display_name} seed={other?.username} group={conv?.type === 'group'} size={44} status={other?.status} />
+          <Avatar
+            url={conv?.type === 'group' ? conv.avatar_url : other?.avatar_url}
+            name={conv?.type === 'group' ? title : other?.display_name}
+            seed={conv?.type === 'group' ? conv.id : other?.username}
+            size={44}
+            status={other?.status}
+          />
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold">{title}</div>
             <div className="truncate text-xs font-normal text-white/80">
@@ -320,6 +345,11 @@ export function Conversation({ conversationId }: { conversationId: string }) {
           {conv?.type === 'group' && (
             <button onClick={() => setAdding(true)} title="Añadir miembros" aria-label="Añadir miembros" className="rounded-lg p-1.5 hover:bg-white/15">
               <UserPlus className="size-4" />
+            </button>
+          )}
+          {conv?.type === 'group' && (
+            <button onClick={() => setSettingsOpen(true)} title="Ajustes del grupo" aria-label="Ajustes del grupo" className="rounded-lg p-1.5 hover:bg-white/15">
+              <Settings className="size-4" />
             </button>
           )}
         </header>
@@ -509,6 +539,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
           onClose={() => setPendingFiles((cur) => cur.slice(1))}
         />
       )}
+      {settingsOpen && conv && <GroupSettingsDialog conv={conv} onClose={() => setSettingsOpen(false)} />}
       {editingInterests && <GroupInterestsDialog conversationId={conversationId} onClose={() => setEditingInterests(false)} />}
       {adding && conv && (
         <AddMembersDialog

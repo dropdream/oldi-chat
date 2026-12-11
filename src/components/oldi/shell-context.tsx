@@ -20,6 +20,10 @@ type ShellState = {
   refreshContacts: () => Promise<void>
   refreshConversations: () => Promise<void>
   openDirect: (otherId: string) => Promise<void>
+  /** Grupos eliminados mientras la sesión estaba abierta (para avisar «Este grupo fue eliminado»). */
+  deletedIds: Set<string>
+  /** Quita una conversación de la lista local (salir o eliminar un grupo). */
+  removeConversation: (id: string, deleted?: boolean) => void
 }
 
 const ShellContext = createContext<ShellState | null>(null)
@@ -48,6 +52,12 @@ export function ShellProvider({
   const [conversations, setConversations] = useState<ConversationSummary[]>(initialConversations ?? [])
   const [conversationsLoaded, setConversationsLoaded] = useState(!!initialConversations)
   const [unread, setUnread] = useState<Set<string>>(new Set())
+  const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set())
+
+  const removeConversation = useCallback((id: string, deleted = false) => {
+    setConversations((cur) => cur.filter((c) => c.id !== id))
+    if (deleted) setDeletedIds((cur) => new Set(cur).add(id))
+  }, [])
 
   const refreshContacts = useCallback(async () => {
     setContacts(await fetchContacts(supabase, me.id))
@@ -114,6 +124,27 @@ export function ShellProvider({
         { event: 'INSERT', schema: 'public', table: 'conversation_members', filter: `user_id=eq.${me.id}` },
         () => refreshConversations(),
       )
+      // Cambios de nombre, imagen o banner de un grupo (RLS: solo llegan los de mis conversaciones).
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversations' }, (payload) => {
+        const c = payload.new as Partial<ConversationSummary> & { id: string }
+        setConversations((cur) =>
+          cur.map((cv) =>
+            cv.id === c.id
+              ? { ...cv, name: c.name ?? null, avatar_url: c.avatar_url, banner_url: c.banner_url, banner_color: c.banner_color }
+              : cv,
+          ),
+        )
+      })
+      // Grupo eliminado: el DELETE solo trae el id; si es mío, desaparece de la lista.
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'conversations' }, (payload) => {
+        const id = (payload.old as { id?: string }).id
+        if (!id) return
+        setConversations((cur) => {
+          if (!cur.some((c) => c.id === id)) return cur
+          setDeletedIds((d) => new Set(d).add(id))
+          return cur.filter((c) => c.id !== id)
+        })
+      })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
         const m = payload.new as { conversation_id: string; sender_id: string | null; created_at: string }
         setConversations((cur) => {
@@ -161,7 +192,7 @@ export function ShellProvider({
 
   return (
     <ShellContext.Provider
-      value={{ me, setMe, contacts, conversations, conversationsLoaded, unread, markRead, refreshContacts, refreshConversations, openDirect }}
+      value={{ me, setMe, contacts, conversations, conversationsLoaded, unread, markRead, refreshContacts, refreshConversations, openDirect, deletedIds, removeConversation }}
     >
       {children}
       <GlobalNotifier />

@@ -375,7 +375,7 @@ function ContactsColumn({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void })
                 openConv === g.id && 'bg-white shadow-sm',
               )}
             >
-              <Avatar group size={30} />
+              <Avatar url={g.avatar_url} name={g.name || 'Grupo'} seed={g.id} size={30} />
               <div className="min-w-0 flex-1">
                 <div className={cn('truncate text-sm', unread.has(g.id) && 'font-bold text-aero-blue')}>{g.name}</div>
                 <div className="truncate text-xs text-slate-500">{g.members.length} miembros</div>

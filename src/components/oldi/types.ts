@@ -17,6 +17,11 @@ export type ConversationSummary = {
   place_id: string | null
   last_message_at: string
   members: Profile[]
+  /** Grupos: imagen, banner de la cabecera (imagen o color de la paleta) y creador. */
+  avatar_url?: string | null
+  banner_url?: string | null
+  banner_color?: string | null
+  created_by?: string | null
 }
 
 export type Message = {

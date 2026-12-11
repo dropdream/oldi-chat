@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { RichText } from '@/components/oldi/rich-text'
+import { Mention } from './Mention'
 
 export const MAX_POST = 250
 
@@ -42,12 +43,18 @@ export function PostBody({ body }: { body: string }): ReactNode {
               {p}
             </Link>
           )
-        if (p.startsWith('@'))
-          return (
-            <Link key={i} href={`/app/u/${p.slice(1)}`} className="font-medium text-blue-600 hover:underline">
-              {p}
-            </Link>
+        if (p.startsWith('@')) {
+          // @usuario (sin punto final): enlace al perfil con sobrenombre; inexistentes quedan como texto.
+          const m = /^@([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)(.*)$/.exec(p)
+          return m && m[1].length >= 3 ? (
+            <span key={i}>
+              <Mention username={m[1]} />
+              {m[2]}
+            </span>
+          ) : (
+            p
           )
+        }
         return p ? <RichText key={i} body={p} whole={body} inline /> : null
       })}
     </p>

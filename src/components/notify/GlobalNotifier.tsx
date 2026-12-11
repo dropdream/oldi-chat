@@ -10,10 +10,11 @@ import { useShell } from '@/components/oldi/shell-context'
 import { PROFILE_COLUMNS, type Message, type Profile } from '@/components/oldi/types'
 import { createClient } from '@/lib/supabase/client'
 import { getNickname } from '@/components/contacts/contact-meta'
+import { useMentionWatcher } from '@/components/social/useMentionWatcher'
 import { useRequestWatcher } from '@/components/social/useRequestWatcher'
 
 type NoticeAction = { label: string; run: () => void; primary?: boolean }
-type Notice = { id: number; conversationId?: string; directUserId?: string; sender: Profile; title: string; text: string; actions?: NoticeAction[] }
+type Notice = { id: number; conversationId?: string; directUserId?: string; sender: Profile; title: string; text: string; actions?: NoticeAction[]; href?: string }
 
 // Otros módulos (p. ej. «X acaba de iniciar sesión») publican avisos en la misma pila.
 export function pushNotice(n: Omit<Notice, 'id'>) {
@@ -55,6 +56,7 @@ export function GlobalNotifier() {
   const data = useRef({ contacts, conversations })
   const blocked = useRef(new Set<string>())
   useRequestWatcher()
+  useMentionWatcher()
 
   useEffect(() => {
     data.current = { contacts, conversations }
@@ -165,6 +167,7 @@ export function GlobalNotifier() {
           onOpen={() => {
             dismiss(n.id)
             if (n.directUserId) void openDirect(n.directUserId)
+            else if (n.href) router.push(n.href)
             else if (n.conversationId) router.push(`/app?c=${n.conversationId}`)
             else router.push(`/app/u/${n.sender.username}`)
           }}

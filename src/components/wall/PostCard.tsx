@@ -1,6 +1,6 @@
 'use client'
 
-import { Heart, Repeat2, Send, Trash2, Share2 } from 'lucide-react'
+import { Heart, MessageCircle, Repeat2, Send, Trash2, Share2 } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -9,6 +9,7 @@ import { useDisplayName, useNameTitle } from '@/components/contacts/contact-meta
 import { useShell } from '@/components/oldi/shell-context'
 import { createClient } from '@/lib/supabase/client'
 import { Composer } from './Composer'
+import { CommentsSection, useComments } from './PostComments'
 import { PostExtras } from './PostExtras'
 import { POST_SELECT, PostBody, timeAgo, type WallPost } from './wall-utils'
 
@@ -48,8 +49,10 @@ function Quoted({ id }: { id: string }) {
   )
 }
 
-export function PostCard({ post, onDeleted }: { post: WallPost; onDeleted?: (id: string) => void }) {
+export function PostCard({ post, onDeleted, openComments = false }: { post: WallPost; onDeleted?: (id: string) => void; openComments?: boolean }) {
   const { me, conversations } = useShell()
+  const { comments, reload: reloadComments } = useComments(post.id)
+  const [showComments, setShowComments] = useState(openComments)
   const nameOf = useDisplayName()
   const supabase = useMemo(() => createClient(), [])
   const [likes, setLikes] = useState(0)
@@ -114,7 +117,7 @@ export function PostCard({ post, onDeleted }: { post: WallPost; onDeleted?: (id:
     c.name || c.members.filter((m) => m.id !== me.id).map((m) => nameOf(m.id, m.display_name)).join(', ') || 'Chat'
 
   return (
-    <article className="flex gap-3 border-b border-sky-100 px-1 py-3">
+    <article id={`post-${post.id}`} className="flex gap-3 border-b border-sky-100 px-1 py-3">
       <Link href={`/app/u/${post.author?.username ?? ''}`}>
         <Avatar url={post.author?.avatar_url} name={post.author?.display_name} seed={post.author?.username} size={40} />
       </Link>
@@ -131,6 +134,14 @@ export function PostCard({ post, onDeleted }: { post: WallPost; onDeleted?: (id:
         <div className="relative mt-2 flex items-center gap-5 text-sm text-slate-500">
           <button onClick={toggleLike} className={`flex items-center gap-1 transition hover:text-rose-500 ${liked ? 'text-rose-500' : ''}`}>
             <Heart className="size-4" fill={liked ? 'currentColor' : 'none'} /> {likes > 0 && likes}
+          </button>
+          <button
+            onClick={() => setShowComments((v) => !v)}
+            aria-expanded={showComments}
+            aria-label={`Comentarios${comments.length ? `: ${comments.length}` : ''}`}
+            className={`flex min-h-8 items-center gap-1 hover:text-blue-600 ${showComments ? 'text-blue-600' : ''}`}
+          >
+            <MessageCircle className="size-4" /> {comments.length > 0 && comments.length}
           </button>
           <button onClick={() => setMenu(menu ? null : 'root')} className="flex items-center gap-1 hover:text-blue-600" aria-label="Compartir">
             <Share2 className="size-4" />
@@ -166,6 +177,7 @@ export function PostCard({ post, onDeleted }: { post: WallPost; onDeleted?: (id:
             </div>
           )}
         </div>
+        {showComments && <CommentsSection postId={post.id} postAuthorId={post.author_id} comments={comments} reload={reloadComments} />}
         {menu === 'repost' && (
           <div className="mt-2">
             <Composer userId={me.id} repostOf={post.id} placeholder="Añade un comentario (opcional)" compact onDone={() => setMenu(null)} />

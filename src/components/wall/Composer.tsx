@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 
 import { EmojiPopover } from '@/components/oldi/emoji-popover'
 import { createClient } from '@/lib/supabase/client'
+import { MentionTextarea } from './MentionTextarea'
 import { MAX_POST, graphemeCount } from './wall-utils'
 
 export function Composer({
@@ -77,11 +78,12 @@ export function Composer({
 
   return (
     <div className="rounded-2xl border border-sky-100 bg-white p-3 shadow-sm">
-      <textarea
+      <MentionTextarea
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={setText}
         rows={compact ? 2 : 3}
         placeholder={placeholder}
+        ariaLabel="Escribe una publicación"
         className="w-full resize-none bg-transparent text-[15px] outline-none placeholder:text-slate-400"
       />
       {extra === 'poll' && (

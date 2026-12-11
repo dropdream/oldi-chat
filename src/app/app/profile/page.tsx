@@ -15,7 +15,7 @@ import { MySocial } from '@/components/social/MySocial'
 import { ProfileInterests } from '@/components/interests/ProfileInterests'
 import { SuggestedGroups } from '@/components/interests/SuggestedGroups'
 import { BlockedUsers } from '@/components/contacts/BlockedUsers'
-import { STATUSES, STATUS_LABEL, type Status } from '@/components/oldi/status'
+import { MODES, MODE_LABEL, type Mode } from '@/components/oldi/status'
 
 const ANON_DOMAIN = '@anon.oldichat.app'
 
@@ -46,7 +46,7 @@ export default function ProfilePage() {
   const [username, setUsername] = useState(me.username)
   const [displayName, setDisplayName] = useState(me.display_name)
   const [personal, setPersonal] = useState(me.personal_message ?? '')
-  const [status, setStatus] = useState<Status>(me.status)
+  const [statusMode, setStatusMode] = useState<Mode>(me.status_mode ?? 'auto')
   const [profileMsg, setProfileMsg] = useState<string | null>(null)
 
   const [email, setEmail] = useState('')
@@ -87,7 +87,7 @@ export default function ProfilePage() {
       setProfileMsg('El usuario debe tener 3–24 caracteres: letras, números, _ o .')
       return
     }
-    const patch = { username, display_name: displayName.trim() || username, personal_message: personal, status }
+    const patch = { username, display_name: displayName.trim() || username, personal_message: personal, status_mode: statusMode }
     const { error } = await supabase.from('profiles').update(patch).eq('id', me.id)
     if (error) setProfileMsg(error.code === '23505' ? 'Ese nombre de usuario ya está en uso.' : error.message)
     else {
@@ -185,10 +185,10 @@ export default function ProfilePage() {
               <input className="aero-input" value={personal} maxLength={140} onChange={(e) => setPersonal(e.target.value)} />
             </Field>
             <Field label="Estado">
-              <select className="aero-input" value={status} onChange={(e) => setStatus(e.target.value as Status)}>
-                {STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {STATUS_LABEL[s]}
+              <select className="aero-input" value={statusMode} onChange={(e) => setStatusMode(e.target.value as Mode)}>
+                {MODES.map((m) => (
+                  <option key={m} value={m}>
+                    {MODE_LABEL[m]}
                   </option>
                 ))}
               </select>

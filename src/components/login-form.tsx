@@ -9,12 +9,12 @@ import { safeNextPath } from '@/lib/safe-next-path'
 import { authErrorEs } from '@/lib/auth-errors'
 import { createClient } from '@/lib/supabase/client'
 import RememberMe from '@/components/auth/RememberMe'
-import { STATUSES, STATUS_LABEL, type Status } from '@/components/oldi/status'
+import { MODES, MODE_DOT, MODE_LABEL, type Mode } from '@/components/oldi/status'
 
 export function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [status, setStatus] = useState<Status>('online')
+  const [mode, setMode] = useState<Mode>('auto')
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
@@ -37,7 +37,8 @@ export function LoginForm() {
         password,
       })
       if (error) throw error
-      await supabase.from('profiles').update({ status }).eq('id', data.user.id)
+      // El modo elegido se mantiene; Disponible/Ausente los calcula la presencia al entrar a la app.
+      await supabase.from('profiles').update({ status_mode: mode }).eq('id', data.user.id)
       const next = new URLSearchParams(window.location.search).get('next')
       router.push(safeNextPath(next, '/app'))
       router.refresh()
@@ -62,10 +63,10 @@ export function LoginForm() {
       </label>
       <label className={styles.statusRow}>
         <span>Iniciar sesión como:</span>
-        <span className={`status-dot status-${status}`} />
-        <select value={status} onChange={(e) => setStatus(e.target.value as Status)}>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+        <span className={`status-dot status-${MODE_DOT[mode]}`} />
+        <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+          {MODES.map((m) => (
+            <option key={m} value={m}>{m === 'auto' ? 'Disponible' : MODE_LABEL[m]}</option>
           ))}
         </select>
       </label>

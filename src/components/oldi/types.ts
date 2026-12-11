@@ -8,7 +8,12 @@ export type Profile = {
   avatar_url: string | null
   status: Status
   personal_message: string | null
+  /** Modo elegido: automático (Disponible/Ausente), Ocupado o Aparecer desconectado. */
+  status_mode?: StatusMode
+  last_seen_at?: string | null
 }
+
+export type StatusMode = 'auto' | 'busy' | 'invisible'
 
 export type ConversationSummary = {
   id: string
@@ -34,4 +39,4 @@ export type Message = {
   created_at: string
 }
 
-export const PROFILE_COLUMNS = 'id, username, display_name, avatar_url, status, personal_message'
+export const PROFILE_COLUMNS = 'id, username, display_name, avatar_url, status, personal_message, status_mode, last_seen_at'

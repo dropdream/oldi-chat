@@ -6,8 +6,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createClient } from '@/lib/supabase/client'
 import { getNickname } from '@/components/contacts/contact-meta'
 import { GlobalNotifier, pushNotice } from '@/components/notify/GlobalNotifier'
+import { effectiveStatus, usePresence } from './presence'
 import { fetchContacts, fetchConversations } from './shell-data'
-import type { ConversationSummary, Profile } from './types'
+import type { ConversationSummary, Profile, StatusMode } from './types'
 
 type ShellState = {
   me: Profile
@@ -24,6 +25,8 @@ type ShellState = {
   deletedIds: Set<string>
   /** Quita una conversación de la lista local (salir o eliminar un grupo). */
   removeConversation: (id: string, deleted?: boolean) => void
+  /** Cambia el modo de estado (automático, Ocupado o Aparecer desconectado); se mantiene hasta cambiarlo. */
+  setStatusMode: (mode: StatusMode) => Promise<void>
 }
 
 const ShellContext = createContext<ShellState | null>(null)
@@ -167,6 +170,31 @@ export function ShellProvider({
     }
   }, [supabase, me.id, refreshConversations, signIn])
 
+  // Presencia: me, contactos y miembros se entregan con el estado efectivo (Disponible/Ausente automáticos).
+  const { presence, effective } = usePresence(supabase, me)
+  const [now, setNow] = useState(0)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNow(Date.now())
+    const t = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+  const live = useCallback((p: Profile): Profile => {
+    const status = p.id === me.id ? effective : effectiveStatus(p, presence, now)
+    return status === p.status ? p : { ...p, status }
+  }, [me.id, effective, presence, now])
+  const meView = useMemo(() => live(me), [live, me])
+  const contactsView = useMemo(() => contacts.map(live), [contacts, live])
+  const conversationsView = useMemo(
+    () => conversations.map((c) => ({ ...c, members: c.members.map(live) })),
+    [conversations, live],
+  )
+
+  const setStatusMode = useCallback(async (mode: StatusMode) => {
+    setMe((cur) => ({ ...cur, status_mode: mode }))
+    await supabase.from('profiles').update({ status_mode: mode }).eq('id', me.id)
+  }, [supabase, me.id])
+
   const markRead = useCallback((id: string) => {
     setUnread((cur) => {
       if (!cur.has(id)) return cur
@@ -188,7 +216,10 @@ export function ShellProvider({
 
   return (
     <ShellContext.Provider
-      value={{ me, setMe, contacts, conversations, conversationsLoaded, unread, markRead, refreshContacts, refreshConversations, openDirect, deletedIds, removeConversation }}
+      value={{
+        me: meView, setMe, contacts: contactsView, conversations: conversationsView, conversationsLoaded, unread, markRead,
+        refreshContacts, refreshConversations, openDirect, deletedIds, removeConversation, setStatusMode,
+      }}
     >
       {children}
       <GlobalNotifier />

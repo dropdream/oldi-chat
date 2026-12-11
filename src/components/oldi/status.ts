@@ -9,6 +9,17 @@ export const STATUS_LABEL: Record<Status, string> = {
 
 export const STATUSES = Object.keys(STATUS_LABEL) as Status[]
 
+// Modos que elige el usuario. Disponible/Ausente son automáticos (presencia); Ocupado y Aparecer
+// desconectado se mantienen hasta que el usuario los cambie.
+export type Mode = 'auto' | 'busy' | 'invisible'
+export const MODES: Mode[] = ['auto', 'busy', 'invisible']
+export const MODE_LABEL: Record<Mode, string> = {
+  auto: 'Automático (Disponible/Ausente)',
+  busy: 'Ocupado',
+  invisible: 'Aparecer desconectado',
+}
+export const MODE_DOT: Record<Mode, Status> = { auto: 'online', busy: 'busy', invisible: 'offline' }
+
 // Color del texto del estado (contraste AA sobre blanco).
 export const STATUS_TEXT: Record<Status, string> = {
   online: 'text-green-700',

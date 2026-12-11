@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNicknameByUsername } from "@/components/contacts/nickname-by-username";
 import { createClient } from "@/lib/supabase/client";
 import type { LatLon } from "./types";
 
@@ -23,6 +24,7 @@ function distanceLabel(km: number) {
 // Pestaña "Personas cerca": opt-in, solo username + estado, sin avatar ni nombre real ni mapa.
 export default function PeopleNearby({ me, userId }: { me: LatLon | null; userId: string | null }) {
   const supabase = useMemo(() => createClient(), []);
+  const nickOf = useNicknameByUsername();
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(false);
@@ -127,7 +129,10 @@ export default function PeopleNearby({ me, userId }: { me: LatLon | null; userId
                 className="size-2.5 shrink-0 rounded-full border border-white shadow"
                 style={{ background: STATUS_COLOR[p.status] ?? STATUS_COLOR.offline }}
               />
-              <span className="min-w-0 flex-1 truncate font-semibold">@{p.username}</span>
+              <span className="min-w-0 flex-1 truncate font-semibold" title={nickOf(p.username) ? `${nickOf(p.username)} · @${p.username}` : undefined}>
+                {nickOf(p.username) ?? `@${p.username}`}
+                {nickOf(p.username) && <span className="ml-1.5 text-xs font-normal text-[var(--pl-muted)]">@{p.username}</span>}
+              </span>
               <span className="text-xs text-[var(--pl-muted)]">{distanceLabel(p.distance_km)}</span>
             </li>
           ))}

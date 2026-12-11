@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
+import { useNicknameByUsername } from '@/components/contacts/nickname-by-username'
 import { useShell } from '@/components/oldi/shell-context'
 import { createClient } from '@/lib/supabase/client'
 import { Trending } from './ProfileWall'
@@ -106,6 +107,7 @@ type Person = { username: string; status: string }
 
 function PeopleNearby({ loc }: { loc: { lat: number; lon: number } | null }) {
   const supabase = useMemo(() => createClient(), [])
+  const nickOf = useNicknameByUsername()
   const { me } = useShell()
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const [people, setPeople] = useState<Person[]>([])
@@ -141,7 +143,8 @@ function PeopleNearby({ loc }: { loc: { lat: number; lon: number } | null }) {
           {people.map((p) => (
             <li key={p.username}>
               <Link href={`/app/u/${p.username}`} className="flex items-center gap-2 text-sm text-slate-800 hover:underline">
-                <span className="size-2.5 rounded-full" style={{ background: STATUS_COLOR[p.status] ?? '#94a3b8' }} />@{p.username}
+                <span className="size-2.5 rounded-full" style={{ background: STATUS_COLOR[p.status] ?? '#94a3b8' }} />
+                {nickOf(p.username) ? <>{nickOf(p.username)} <span className="text-xs text-slate-500">@{p.username}</span></> : <>@{p.username}</>}
               </Link>
             </li>
           ))}

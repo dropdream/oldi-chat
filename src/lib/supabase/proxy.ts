@@ -45,7 +45,7 @@ export async function updateSession(request: NextRequest) {
     url.search = `?next=${encodeURIComponent(request.nextUrl.pathname + request.nextUrl.search)}`
     return NextResponse.redirect(url)
   }
-  if (user && ['/login', '/signup'].includes(request.nextUrl.pathname)) {
+  if (user && ['/login', '/signup'].includes(request.nextUrl.pathname) && request.nextUrl.searchParams.get('stale') !== '1') {
     const url = request.nextUrl.clone()
     url.pathname = '/app'
     url.search = ''

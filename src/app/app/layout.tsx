@@ -30,7 +30,7 @@ async function ShellLoader({ children }: { children: React.ReactNode }) {
     fetchContacts(supabase, uid),
     fetchConversations(supabase, uid),
   ])
-  if (!me) redirect('/login')
+  if (!me) redirect('/login?stale=1')
 
   return (
     <ShellProvider initialMe={me as Profile} initialContacts={contacts} initialConversations={conversations}>

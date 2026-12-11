@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import styles from '@/components/auth/auth.module.css'
 
 import { safeNextPath } from '@/lib/safe-next-path'
@@ -18,6 +18,13 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
+
+  // Sesión obsoleta (usuario borrado con JWT válido): cerrarla para evitar el bucle /app ↔ /login.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('stale') === '1') {
+      createClient().auth.signOut()
+    }
+  }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()

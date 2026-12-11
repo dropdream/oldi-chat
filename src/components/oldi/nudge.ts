@@ -71,3 +71,12 @@ export function vibrateNudge() {
 
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// Límite compartido (chat abierto + avisos globales): como máximo un zumbido cada NUDGE_COOLDOWN_MS.
+let lastNudgeSlot = 0
+export function claimNudgeSlot(): boolean {
+  const now = Date.now()
+  if (now - lastNudgeSlot < NUDGE_COOLDOWN_MS) return false
+  lastNudgeSlot = now
+  return true
+}

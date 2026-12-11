@@ -18,7 +18,7 @@ import type { Attachment } from '@/lib/media/types'
 import { Avatar } from './avatar'
 import { BuddyLogo } from './buddy-logo'
 import { RichText, isBigEmoji } from './rich-text'
-import { NUDGE_COOLDOWN_MS, installNudgeAudioUnlock, playNudgeSound, prefersReducedMotion, vibrateNudge } from './nudge'
+import { NUDGE_COOLDOWN_MS, claimNudgeSlot, installNudgeAudioUnlock, playNudgeSound, prefersReducedMotion, vibrateNudge } from './nudge'
 import { fluentUrl } from '@/lib/emoji'
 import { Dialog, MemberPicker } from './messenger-shell'
 import { useShell } from './shell-context'
@@ -84,7 +84,6 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   const channelRef = useRef<RealtimeChannel | null>(null)
   const lastTypingSent = useRef(0)
   const lastNudge = useRef(0)
-  const lastShake = useRef(0)
   const [flashing, setFlashing] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const [recording, setRecording] = useState(false)
@@ -98,9 +97,7 @@ export function Conversation({ conversationId }: { conversationId: string }) {
   // Zumbido recibido/enviado: sacudida (o destello de borde con prefers-reduced-motion), sonido propio y vibración.
   // Como máximo uno cada 10 s (el mensaje del chat sí se conserva siempre).
   const shake = useCallback(() => {
-    const now = Date.now()
-    if (now - lastShake.current < NUDGE_COOLDOWN_MS) return
-    lastShake.current = now
+    if (!claimNudgeSlot()) return
     void playNudgeSound() // si el navegador lo rechaza, la sacudida/destello igual se muestra
     vibrateNudge()
     if (prefersReducedMotion()) {

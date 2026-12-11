@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { Avatar } from '@/components/oldi/avatar'
-import { NUDGE_COOLDOWN_MS, installNudgeAudioUnlock, playNudgeSound, prefersReducedMotion, vibrateNudge } from '@/components/oldi/nudge'
+import { claimNudgeSlot, installNudgeAudioUnlock, playNudgeSound, prefersReducedMotion, vibrateNudge } from '@/components/oldi/nudge'
 import { useShell } from '@/components/oldi/shell-context'
 import { PROFILE_COLUMNS, type Message, type Profile } from '@/components/oldi/types'
 import { createClient } from '@/lib/supabase/client'
@@ -41,8 +41,6 @@ function preview(m: Message): string {
       return m.attachment && (m.attachment as { post_id?: string }).post_id ? '🔗 Compartió una publicación' : m.body
   }
 }
-
-let lastNudgeAt = 0
 
 // Aviso global estilo MSN (esquina inferior derecha): mensajes y zumbidos de conversaciones que no tienes abiertas.
 export function GlobalNotifier() {
@@ -123,9 +121,7 @@ export function GlobalNotifier() {
       if (m.kind === 'nudge') {
         text = group ? `${name} te envió un zumbido` : 'te envió un zumbido'
         title = group ? conv?.name || 'Grupo' : name
-        const now = Date.now()
-        if (now - lastNudgeAt >= NUDGE_COOLDOWN_MS) {
-          lastNudgeAt = now
+        if (claimNudgeSlot()) {
           void playNudgeSound()
           vibrateNudge()
           shakeScreen()
